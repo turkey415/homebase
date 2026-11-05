@@ -1,0 +1,13 @@
+[Unit]
+Description=homebase browser start page (http://127.0.0.1:8600)
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 %h/homebase/server.py
+Restart=on-failure
+RestartSec=3
+# apps started from the page keep running if homebase restarts
+KillMode=process
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,9 @@
+{
+  "port": 8600,
+  "github_user": "turkey415",
+  "repo_roots": ["~"],
+  "repo_depth": 3,
+  "repo_skip": [".cache", ".local", ".var", ".cargo", ".npm", "node_modules", "Games", ".mozilla", "go"],
+  "system_services": ["tailscaled.service", "lldpd.service", "snapd.service", "falcond.service"],
+  "search": "https://www.google.com/search?q="
+}

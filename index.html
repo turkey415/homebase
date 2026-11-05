@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>homebase</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%233987e5'/><path d='M5 12l7-6 7 6v7h-4.5v-4.5h-5V19H5z' fill='white'/></svg>">
+<style>
+:root {
+  --bg: #111110; --panel: #1b1b1a; --panel-2: #222221; --raised: #2b2b29;
+  --line: rgba(255,255,255,.08); --line-2: rgba(255,255,255,.14);
+  --text: #f0efec; --text-2: #c3c2b7; --muted: #898781; --accent: #3987e5;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
+  --s5: #d55181; --s6: #008300; --s7: #9085e9; --s8: #e66767;
+  --good: #0ca30c; --warn: #fab219; --crit: #d03b3b; --r: 10px;
+  --mono: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 var(--mono); }
+body { background:
+  radial-gradient(1200px 500px at 15% -10%, rgba(57,135,229,.10), transparent 60%),
+  radial-gradient(900px 400px at 100% 0%, rgba(144,133,233,.07), transparent 60%), var(--bg);
+  min-height: 100vh; }
+a { color: inherit; text-decoration: none; }
+button, input, select { font: inherit; color: inherit; }
+.wrap { max-width: 1400px; margin: 0 auto; padding: 22px 28px 60px; }
+
+header { display: grid; grid-template-columns: auto 1fr auto; gap: 24px; align-items: center; margin-bottom: 26px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand .logo { width: 38px; height: 38px; border-radius: 10px; background: var(--accent); display: grid; place-items: center;
+  box-shadow: 0 0 24px rgba(57,135,229,.45); }
+.brand h1 { margin: 0; font-size: 20px; letter-spacing: .5px; }
+.brand small { color: var(--muted); display: block; font-size: 12px; }
+.search { display: flex; background: var(--panel); border: 1px solid var(--line-2); border-radius: 999px; padding: 4px 6px 4px 18px; max-width: 640px; width: 100%; justify-self: center; }
+.search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(57,135,229,.18); }
+.search input { flex: 1; background: none; border: 0; outline: 0; padding: 8px 0; font-size: 15px; }
+.search kbd { align-self: center; color: var(--muted); border: 1px solid var(--line-2); border-radius: 5px; padding: 0 6px; font-size: 11px; margin-right: 8px; }
+.clock { text-align: right; }
+.clock b { font-size: 26px; font-weight: 600; letter-spacing: 1px; display: block; }
+.clock span { color: var(--muted); font-size: 12px; }
+
+.summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 26px; }
+.tile { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; }
+.tile .n { font-size: 26px; font-weight: 600; }
+.tile .l { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .8px; }
+.tile .n em { font-style: normal; color: var(--muted); font-size: 16px; }
+
+section { margin-bottom: 30px; }
+.sh { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; }
+.sh h2 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: 1.4px; color: var(--text-2); }
+.sh .rule { flex: 1; height: 1px; background: var(--line); }
+.sh .meta { color: var(--muted); font-size: 12px; }
+.btn { background: var(--raised); border: 1px solid var(--line-2); border-radius: 7px; padding: 4px 11px; cursor: pointer; font-size: 12px; white-space: nowrap; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.danger:hover { border-color: var(--crit); color: var(--s8); }
+.btn:disabled { opacity: .5; cursor: wait; }
+
+.apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.app { position: relative; background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: var(--r);
+  padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 6px; transition: transform .12s, border-color .12s; overflow: hidden; }
+.app::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--c, var(--muted)); }
+.app.up { --c: var(--good); }
+.app.down { --c: var(--crit); opacity: .82; }
+.app:hover { transform: translateY(-2px); border-color: var(--line-2); }
+.app .top { display: flex; align-items: center; gap: 9px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c, var(--muted)); flex: none; }
+.up .dot { box-shadow: 0 0 10px var(--good); animation: pulse 2.4s infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 2px var(--good); } }
+.app .name { font-weight: 600; font-size: 15px; flex: 1; }
+.app .ms { color: var(--muted); font-size: 11px; }
+.app .desc { color: var(--text-2); font-size: 12px; }
+.app .url { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app .acts { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+.tag { font-size: 10px; border: 1px solid var(--line-2); color: var(--muted); border-radius: 4px; padding: 0 5px; text-transform: uppercase; letter-spacing: .6px; }
+
+.links { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px; }
+.group h3 { margin: 0 0 8px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.2px; }
+.group .list { display: flex; flex-direction: column; gap: 6px; }
+.link { display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+.link:hover { border-color: var(--accent); background: var(--panel-2); }
+.ico { width: 24px; height: 24px; border-radius: 6px; flex: none; display: grid; place-items: center; font-weight: 700; font-size: 12px; color: #fff; position: relative; overflow: hidden; }
+.ico img { position: absolute; inset: 0; width: 100%; height: 100%; background: var(--panel-2); padding: 3px; }
+.link .t { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.link .x { display: none; background: none; border: 0; color: var(--muted); cursor: pointer; padding: 0 2px; font-size: 15px; }
+.editing .link .x { display: block; }
+.editing .link .x:hover { color: var(--s8); }
+.editing .link { cursor: grab; }
+.link.drag { opacity: .4; }
+.addform { display: none; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.editing .addform { display: flex; }
+.addform input { background: var(--panel); border: 1px solid var(--line-2); border-radius: 7px; padding: 6px 10px; outline: 0; }
+.addform input:focus { border-color: var(--accent); }
+.addform .u { flex: 2; min-width: 220px; }
+.addform .n, .addform .g { flex: 1; min-width: 140px; }
+
+table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { color: var(--muted); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: .8px; background: var(--panel-2); }
+tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: var(--panel-2); }
+td.dim { color: var(--muted); font-size: 12px; }
+td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 1px 9px; border-radius: 999px; border: 1px solid var(--line-2); }
+.pill.active { color: #7be07b; border-color: rgba(12,163,12,.45); background: rgba(12,163,12,.10); }
+.pill.failed { color: var(--s8); border-color: rgba(208,59,59,.5); background: rgba(208,59,59,.10); }
+.pill.inactive { color: var(--muted); }
+.pill .dot { width: 7px; height: 7px; }
+.pill.active .dot { background: var(--good); }
+.pill.failed .dot { background: var(--crit); }
+.chip { font-size: 11px; padding: 0 6px; border-radius: 4px; margin-right: 4px; }
+.chip.dirty { background: rgba(250,178,25,.13); color: var(--warn); }
+.chip.ahead { background: rgba(57,135,229,.15); color: #7fb4f0; }
+.chip.behind { background: rgba(217,89,38,.15); color: #f0936b; }
+.chip.clean { color: var(--muted); }
+.gh { color: var(--accent); }
+.gh:hover { text-decoration: underline; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.empty { color: var(--muted); padding: 14px; background: var(--panel); border: 1px dashed var(--line-2); border-radius: var(--r); }
+#toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--raised); border: 1px solid var(--line-2);
+  padding: 9px 16px; border-radius: 8px; transition: transform .2s; z-index: 9; }
+#toast.show { transform: translateX(-50%); }
+@media (max-width: 1000px) { .two { grid-template-columns: 1fr; } .summary { grid-template-columns: repeat(2, 1fr); } header { grid-template-columns: 1fr; } .clock { text-align: left; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M5 12l7-6 7 6v7h-4.5v-4.5h-5V19H5z" fill="#fff"/></svg></div>
+      <div><h1>homebase</h1><small id="host">…</small></div>
+    </div>
+    <form class="search" id="search"><input id="q" placeholder="Search the web or type a URL" autocomplete="off"><kbd>/</kbd><button class="btn primary">Go</button></form>
+    <div class="clock"><b id="time">--:--</b><span id="date"></span></div>
+  </header>
+
+  <div class="summary">
+    <div class="tile"><div class="n" id="s-apps">–</div><div class="l">Apps up</div></div>
+    <div class="tile"><div class="n" id="s-svc">–</div><div class="l">Services running</div></div>
+    <div class="tile"><div class="n" id="s-repos">–</div><div class="l">Repos</div></div>
+    <div class="tile"><div class="n" id="s-dirty">–</div><div class="l">Repos with changes</div></div>
+  </div>
+
+  <section>
+    <div class="sh"><h2>Apps</h2><div class="rule"></div><span class="meta" id="apps-meta"></span></div>
+    <div class="apps" id="apps"></div>
+  </section>
+
+  <section id="links-sec">
+    <div class="sh"><h2>Links</h2><div class="rule"></div><button class="btn" id="edit">Edit links</button></div>
+    <div class="links" id="links"></div>
+    <form class="addform" id="addform">
+      <input class="n" name="name" placeholder="Name" required>
+      <input class="u" name="url" placeholder="https://…" required>
+      <input class="g" name="group" placeholder="Group (e.g. Everyday)" list="groups">
+      <datalist id="groups"></datalist>
+      <button class="btn primary">Add link</button>
+      <span class="meta" style="align-self:center;color:var(--muted);font-size:12px">Drag links to reorder or move between groups.</span>
+    </form>
+  </section>
+
+  <section>
+    <div class="sh"><h2>Other web pages on this PC</h2><div class="rule"></div><span class="meta">found by scanning listening ports</span></div>
+    <div id="pages"></div>
+  </section>
+
+  <div class="two">
+    <section>
+      <div class="sh"><h2>Services</h2><div class="rule"></div><span class="meta" id="svc-meta"></span></div>
+      <div id="services"></div>
+    </section>
+    <section>
+      <div class="sh"><h2>Repos</h2><div class="rule"></div><button class="btn" id="allrepos">Show all</button> <button class="btn" id="rescan">Rescan</button></div>
+      <div id="repos"></div>
+    </section>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COLORS = ['--s1','--s2','--s3','--s4','--s5','--s6','--s7','--s8'];
+const hue = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `var(${COLORS[h % COLORS.length]})`; };
+let searchURL = 'https://www.google.com/search?q=';
+
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); }
+async function post(path, data) {
+  const r = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Homebase': '1'}, body: JSON.stringify(data)});
+  const j = await r.json(); if (!r.ok) throw new Error(j.error || r.statusText); return j;
+}
+
+// clock
+function tick() {
+  const d = new Date();
+  $('#time').textContent = d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+  $('#date').textContent = d.toLocaleDateString([], {weekday: 'long', month: 'long', day: 'numeric'});
+}
+tick(); setInterval(tick, 5000);
+
+// search
+$('#search').onsubmit = e => {
+  e.preventDefault(); const q = $('#q').value.trim(); if (!q) return;
+  const looksURL = /^[a-z]+:\/\//i.test(q) || /^[\w-]+(\.[\w-]+)+(:\d+)?(\/.*)?$/.test(q) || /^localhost(:\d+)?/.test(q);
+  location.href = looksURL ? (/^[a-z]+:\/\//i.test(q) ? q : 'http://' + q) : searchURL + encodeURIComponent(q);
+};
+document.addEventListener('keydown', e => { if (e.key === '/' && !/INPUT/.test(document.activeElement.tagName)) { e.preventDefault(); $('#q').focus(); } });
+
+// status
+async function loadStatus() {
+  let s; try { s = await (await fetch('/api/status')).json(); } catch { return; }
+  searchURL = s.search || searchURL;
+  $('#host').textContent = `${s.host} · v${s.version}`;
+  const up = s.apps.filter(a => a.up).length;
+  $('#s-apps').innerHTML = `${up}<em> / ${s.apps.length}</em>`;
+  $('#apps-meta').textContent = `checked ${new Date().toLocaleTimeString()}`;
+  $('#apps').innerHTML = s.apps.map(a => {
+    const svc = a.service && s.services.find(x => x.unit === a.service);
+    let acts = a.up ? `<a class="btn primary" href="${esc(a.url)}">Open</a>` : '';
+    if (!a.up && a.start) acts += `<button class="btn" data-start="${esc(a.id)}">Start</button>`;
+    if (svc) acts += svc.active === 'active'
+      ? `<button class="btn" data-svc="${esc(svc.unit)}" data-act="restart">Restart</button><button class="btn danger" data-svc="${esc(svc.unit)}" data-act="stop">Stop</button>`
+      : `<button class="btn" data-svc="${esc(svc.unit)}" data-act="start">Start service</button>`;
+    if (!a.up && !a.start && !svc) acts += `<span class="tag">${a.local ? 'not running' : 'unreachable'}</span>`;
+    return `<div class="app ${a.up ? 'up' : 'down'}">
+      <div class="top"><span class="dot"></span><a class="name" href="${esc(a.url)}">${esc(a.name)}</a>${a.up ? `<span class="ms">${a.ms} ms</span>` : ''}${a.local ? '' : '<span class="tag">LAN</span>'}</div>
+      <div class="desc">${esc(a.desc || '')}</div><div class="url">${esc(a.url)}</div>
+      <div class="acts">${acts}</div></div>`;
+  }).join('');
+
+  const run = s.services.filter(x => x.active === 'active').length;
+  $('#s-svc').innerHTML = `${run}<em> / ${s.services.length}</em>`;
+  $('#svc-meta').textContent = 'yours can be started or stopped here';
+  $('#services').innerHTML = `<table><thead><tr><th>Service</th><th>State</th><th>At login</th><th></th></tr></thead><tbody>${
+    s.services.map(x => {
+      const cls = x.active === 'active' ? 'active' : x.active === 'failed' ? 'failed' : 'inactive';
+      const btn = !x.user ? '<span class="tag">system</span>' : x.active === 'active'
+        ? `<button class="btn" data-svc="${esc(x.unit)}" data-act="restart">Restart</button> <button class="btn danger" data-svc="${esc(x.unit)}" data-act="stop">Stop</button>`
+        : `<button class="btn" data-svc="${esc(x.unit)}" data-act="start">Start</button>`;
+      return `<tr><td><b>${esc(x.unit.replace(/\.service$/, ''))}</b><br><span style="color:var(--muted);font-size:12px">${esc(x.desc)}</span></td>
+        <td><span class="pill ${cls}"><span class="dot"></span>${esc(x.sub || x.active)}</span></td>
+        <td class="dim">${esc(x.enabled)}</td><td style="text-align:right;white-space:nowrap">${btn}</td></tr>`;
+    }).join('')}</tbody></table>`;
+
+  $('#pages').innerHTML = s.pages.length ? `<div class="apps">${s.pages.map(p => `
+    <a class="app up" href="${esc(p.url)}"><div class="top"><span class="dot"></span><span class="name">${esc(p.title || p.proc || 'Port ' + p.port)}</span><span class="ms">:${p.port}</span></div>
+    <div class="desc">${esc(p.proc || '')}</div><div class="url">${esc(p.url)}</div></a>`).join('')}</div>`
+    : '<div class="empty">Nothing else is serving a web page right now.</div>';
+}
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button[data-start],button[data-svc]'); if (!b) return;
+  b.disabled = true;
+  try {
+    if (b.dataset.start) { await post('/api/start', {id: b.dataset.start}); toast('Starting… give it a few seconds'); setTimeout(loadStatus, 3000); }
+    else { await post('/api/service', {unit: b.dataset.svc, action: b.dataset.act, user: true}); toast(`${b.dataset.act}: ${b.dataset.svc}`); }
+  } catch (err) { toast('Failed: ' + err.message); }
+  setTimeout(loadStatus, 800);
+});
+
+// repos
+let allRepos = [], showAll = false;
+async function loadRepos(refresh) {
+  allRepos = await (await fetch('/api/repos' + (refresh ? '?refresh=1' : ''))).json();
+  allRepos.sort((a, b) => b.when - a.when);
+  renderRepos();
+}
+function renderRepos() {
+  const mine = allRepos.filter(x => x.mine), r = showAll ? allRepos : mine;
+  $('#s-repos').innerHTML = `${mine.length}<em> yours · ${allRepos.length} total</em>`;
+  $('#s-dirty').textContent = mine.filter(x => x.dirty || x.ahead).length;
+  $('#allrepos').textContent = showAll ? 'Only mine' : `Show all (${allRepos.length})`;
+  $('#repos').innerHTML = `<table><thead><tr><th>Repo</th><th>Branch</th><th>State</th><th>Last commit</th></tr></thead><tbody>${
+    r.map(x => `<tr>
+      <td><b>${x.github ? `<a class="gh" href="${esc(x.github)}">${esc(x.name)}</a>` : esc(x.name)}</b><br><span style="color:var(--muted);font-size:12px">${esc(x.path)}</span></td>
+      <td class="dim">${esc(x.branch)}</td>
+      <td>${x.dirty ? `<span class="chip dirty">${x.dirty} changed</span>` : ''}${x.ahead ? `<span class="chip ahead">↑${x.ahead}</span>` : ''}${x.behind ? `<span class="chip behind">↓${x.behind}</span>` : ''}${!x.dirty && !x.ahead && !x.behind ? '<span class="chip clean">clean</span>' : ''}</td>
+      <td class="msg" title="${esc(x.msg)}"><span style="color:var(--muted)">${esc(x.ago)}</span> · ${esc(x.msg)}</td></tr>`).join('')}</tbody></table>`;
+}
+$('#allrepos').onclick = () => { showAll = !showAll; renderRepos(); };
+$('#rescan').onclick = () => loadRepos(true).then(() => toast('Repos rescanned'));
+
+// links
+let links = [];
+function renderLinks() {
+  const groups = [...new Set(links.map(l => l.group || 'Links'))];
+  $('#groups').innerHTML = groups.map(g => `<option value="${esc(g)}">`).join('');
+  $('#links').innerHTML = groups.map(g => `<div class="group" data-group="${esc(g)}"><h3>${esc(g)}</h3><div class="list">${
+    links.map((l, i) => [l, i]).filter(([l]) => (l.group || 'Links') === g).map(([l, i]) => {
+      let origin = ''; try { origin = new URL(l.url).origin; } catch {}
+      return `<a class="link" href="${esc(l.url)}" data-i="${i}" draggable="false">
+        <span class="ico" style="background:${hue(l.name)}">${esc(l.name[0]?.toUpperCase())}${origin.startsWith('https') ? `<img src="${esc(origin)}/favicon.ico" alt="" onerror="this.remove()">` : ''}</span>
+        <span class="t">${esc(l.name)}</span><button class="x" data-del="${i}" title="Remove">×</button></a>`;
+    }).join('')}</div></div>`).join('') || '<div class="empty">No links yet. Click Edit links to add some.</div>';
+  const editing = $('#links-sec').classList.contains('editing');
+  document.querySelectorAll('.link').forEach(el => el.draggable = editing);
+}
+async function saveLinks() { links = await post('/api/links', links); renderLinks(); }
+async function loadLinks() { links = await (await fetch('/api/links')).json(); renderLinks(); }
+
+$('#edit').onclick = () => {
+  const on = $('#links-sec').classList.toggle('editing');
+  $('#edit').textContent = on ? 'Done' : 'Edit links';
+  renderLinks(); if (on) $('#addform [name=name]').focus();
+};
+$('#links').addEventListener('click', e => {
+  if ($('#links-sec').classList.contains('editing') && e.target.closest('.link')) e.preventDefault();
+  const d = e.target.closest('[data-del]'); if (!d) return;
+  e.preventDefault(); const l = links.splice(+d.dataset.del, 1)[0]; saveLinks(); toast(`Removed ${l.name}`);
+});
+$('#addform').onsubmit = e => {
+  e.preventDefault(); const f = new FormData(e.target);
+  let url = f.get('url').trim(); if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  links.push({name: f.get('name').trim(), url, group: f.get('group').trim() || 'Links'});
+  saveLinks(); e.target.reset(); e.target.name.focus(); toast('Link added');
+};
+// drag to reorder / move between groups
+let dragI = null;
+$('#links').addEventListener('dragstart', e => { const l = e.target.closest('.link'); if (!l) return; dragI = +l.dataset.i; l.classList.add('drag'); });
+$('#links').addEventListener('dragend', e => e.target.closest('.link')?.classList.remove('drag'));
+$('#links').addEventListener('dragover', e => { if (dragI !== null && e.target.closest('.group')) e.preventDefault(); });
+$('#links').addEventListener('drop', e => {
+  e.preventDefault(); if (dragI === null) return;
+  const group = e.target.closest('.group')?.dataset.group, over = e.target.closest('.link');
+  const item = links.splice(dragI, 1)[0]; item.group = group;
+  let at = links.length;
+  if (over) { const oi = +over.dataset.i; at = oi > dragI ? oi - 1 : oi; }
+  else { const last = links.map(l => l.group).lastIndexOf(group); at = last + 1; }
+  links.splice(at, 0, item); dragI = null; saveLinks();
+});
+
+loadStatus(); loadRepos(); loadLinks();
+setInterval(loadStatus, 10000); setInterval(() => loadRepos(), 60000);
+</script>
+</body>
+</html>

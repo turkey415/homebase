@@ -1,0 +1,12 @@
+[
+  {"name": "YouTube", "url": "https://www.youtube.com", "group": "Everyday"},
+  {"name": "Gmail", "url": "https://mail.google.com", "group": "Everyday"},
+  {"name": "Reddit", "url": "https://www.reddit.com", "group": "Everyday"},
+  {"name": "Twitch", "url": "https://www.twitch.tv", "group": "Everyday"},
+  {"name": "Claude", "url": "https://claude.ai", "group": "Everyday"},
+  {"name": "GitHub", "url": "https://github.com/turkey415", "group": "Dev"},
+  {"name": "Headscale (khan)", "url": "https://khan.thegxl.com", "group": "Dev"},
+  {"name": "RSI", "url": "https://robertsspaceindustries.com", "group": "Star Citizen"},
+  {"name": "Spectrum", "url": "https://robertsspaceindustries.com/spectrum", "group": "Star Citizen"},
+  {"name": "UEX", "url": "https://uexcorp.space", "group": "Star Citizen"}
+]
