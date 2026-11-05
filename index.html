@@ -150,11 +150,28 @@ td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow
 @keyframes glow { 50% { box-shadow: 0 0 14px rgba(250,178,25,.35); } }
 .hot b { color: #ffe3a3; }
 .ticker .sp { flex: 1; }
+.sysc { --c: #3987e5; }
+.sysc.Stanton { --c: #4aa3ff; } .sysc.Pyro { --c: #ff7a3d; } .sysc.Nyx { --c: #b388ff; }
+.schip { flex: none; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; border-radius: 999px; padding: 2px 11px;
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 12%, transparent); color: var(--text-2); }
+.schip i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
+.schip b { color: color-mix(in srgb, var(--c) 55%, white); }
+.schip.hot { animation: sglow 2.2s infinite; color: var(--text); }
+@keyframes sglow { 50% { box-shadow: 0 0 16px color-mix(in srgb, var(--c) 60%, transparent); } }
+.schip:hover { border-color: var(--c); }
 .ticker .tm { color: var(--muted); font-size: 11px; }
-.loops { display: none; margin: -6px 0 16px; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.loops { display: none; margin: -6px 0 16px; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .loops { grid-template-columns: 1fr; } }
+.lcol h4 { margin: 0 0 6px 2px; font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--c); display: flex; gap: 8px; align-items: center; }
+.lcol h4 span { color: var(--muted); letter-spacing: 0; text-transform: none; font-weight: 400; }
+.lcol .loop + .loop { margin-top: 8px; }
 .loops.on { display: grid; }
-.loop { background: linear-gradient(180deg, rgba(250,178,25,.08), var(--panel)); border: 1px solid rgba(250,178,25,.3); border-radius: var(--r); padding: 10px 14px; font-size: 12.5px; }
-.loop .p { font-size: 18px; font-weight: 600; color: #ffd27a; }
+.loop { position: relative; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 10%, transparent), var(--panel)); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
+  border-radius: var(--r); padding: 10px 14px 10px 16px; font-size: 12.5px; overflow: hidden; }
+.loop::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--c); }
+.loop.hotl { box-shadow: 0 0 18px color-mix(in srgb, var(--c) 30%, transparent); }
+.loop .p { font-size: 17px; font-weight: 600; color: color-mix(in srgb, var(--c) 50%, white); }
+.loop .old { color: var(--warn); }
 .loop .leg { color: var(--text-2); margin-top: 4px; }
 .loop .leg b { color: var(--text); }
 .loop .m { color: var(--muted); font-size: 11px; margin-top: 5px; }
@@ -401,18 +418,20 @@ async function loadTicker() {
     return `<span class="coin"><span class="sym">${esc(c.symbol)}</span><b>$${c.usd != null ? c.usd.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: c.usd < 10 ? 4 : 2}) : '—'}</b>
       <span class="${ch >= 0 ? 'up-c' : 'down-c'}">${ch >= 0 ? '▲' : '▼'} ${Math.abs(ch).toFixed(2)}%</span></span>`;
   }).join('');
-  const min = d.trade.alert_min || 1e6, hot = (d.loops.loops || []).filter(l => l.profit >= min);
-  let alert = '';
-  if (hot.length) {
-    const l = hot[0];
-    alert = `<span class="hot" id="hotbtn" title="Click for details">🔥 Hot trade loop <b>+${aU(l.profit)} aUEC</b> · ${esc(l.out.commodity)} ${esc(l.out.from)} → ${esc(l.out.to)}${l.back ? ', ' + esc(l.back.commodity) + ' back' : ''} · ${esc(l.system)}${hot.length > 1 ? ` · +${hot.length - 1} more` : ''}</span>`;
-    const leg = (g, lbl) => `<div class="leg">${lbl}: buy <b>${esc(g.commodity)}</b>${g.illegal ? ' ⚠ illegal' : ''} at <b>${esc(g.from)}</b> (${g.buy.toLocaleString()}/SCU), sell at <b>${esc(g.to)}</b> (${g.sell.toLocaleString()}/SCU) · ${g.scu} SCU · +${aU(g.profit)}</div>`;
-    $('#loops').innerHTML = hot.slice(0, 6).map(l => `<div class="loop"><div class="p">+${aU(l.profit)} aUEC per loop <span style="font-size:12px;color:var(--muted)">· ${esc(l.system)}</span></div>
+  const min = d.trade.alert_min || 1.5e6, bys = d.loops.by_system || {};
+  const leg = (g, lbl) => `<div class="leg">${lbl}: buy <b>${esc(g.commodity)}</b>${g.illegal ? ' ⚠ illegal' : ''} at <b>${esc(g.from)}</b> (${g.buy.toLocaleString()}/SCU), sell at <b>${esc(g.to)}</b> (${g.sell.toLocaleString()}/SCU) · ${g.scu} SCU · +${aU(g.profit)}</div>`;
+  const chips = Object.entries(bys).map(([sys, v]) => {
+    const l = v.loops[0], hot = l.profit >= min;
+    return `<span class="schip sysc ${esc(sys)}${hot ? ' hot' : ''}" data-loops title="${esc(l.out.commodity)} ${esc(l.out.from)} → ${esc(l.out.to)}${l.back ? ', ' + esc(l.back.commodity) + ' back' : ''}"><i></i>${hot ? '🔥 ' : ''}${esc(sys)} <b>+${aU(l.profit)}</b></span>`;
+  }).join('');
+  $('#loops').innerHTML = Object.entries(bys).map(([sys, v]) => `<div class="lcol sysc ${esc(sys)}"><h4>${esc(sys)} <span>${v.window_h > 24 ? 'few recent reports · prices up to ' + (v.window_h >= 168 ? Math.round(v.window_h / 24) + ' days' : v.window_h + ' h') + ' old' : 'prices from the last 24 h'}</span></h4>` +
+    v.loops.map(l => `<div class="loop${l.profit >= min ? ' hotl' : ''}"><div class="p">${l.profit >= min ? '🔥 ' : ''}+${aU(l.profit)} aUEC per loop</div>
       ${leg(l.out, 'Out')}${l.back ? leg(l.back, 'Back') : '<div class="leg">Back: fly home empty</div>'}
-      <div class="m">needs ${aU(l.invest)} aUEC up front · prices reported ${l.out.age_h} h ago on UEX</div></div>`).join('');
-  } else $('#loops').classList.remove('on');
-  $('#ticker').innerHTML = coins + alert + `<span class="sp"></span><span class="tm">${esc(d.trade.ship || '')} ${d.loops.ship_scu || ''} SCU · loops ≥ ${aU(min)} · ${d.loops.t ? 'UEX ' + ago(d.loops.t) : esc(d.loops.error || '')}</span>`;
-  const b = $('#hotbtn'); if (b) b.onclick = () => $('#loops').classList.toggle('on');
+      <div class="m">needs ${aU(l.invest)} aUEC up front · <span class="${l.age_h > 48 ? 'old' : ''}">prices ${l.age_h < 48 ? l.age_h + ' h' : Math.round(l.age_h / 24) + ' days'} old</span> on UEX</div></div>`).join('') + `</div>`).join('');
+  const alert = chips;
+  $('#ticker').innerHTML = coins + alert + `<span class="sp"></span><span class="tm">${esc(d.trade.ship || '')} ${d.loops.ship_scu || ''} SCU · 🔥 at ${aU(min)}+ · ${d.loops.t ? 'UEX ' + ago(d.loops.t) : esc(d.loops.error || '')}</span>`;
+  document.querySelectorAll('[data-loops]').forEach(b => b.onclick = () => $('#loops').classList.toggle('on'));
+  if (location.hash === '#loops') $('#loops').classList.add('on');
 }
 
 // news

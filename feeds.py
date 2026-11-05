@@ -68,65 +68,85 @@ def _sane(price, avg):
     return not avg or 0.4 * avg <= price <= 2.5 * avg
 
 
+def _loops(rows, terms, comms, scu, now):
+    """Best round trips from one set of price rows (see trade_loops)."""
+    system = lambda r: terms.get(r["id_terminal"], {}).get("star_system_name")
+    buys = [r for r in rows if r["price_buy"] > 0 and r.get("status_buy") != 0
+            and _sane(r["price_buy"], r.get("price_buy_avg"))]
+    sells = [r for r in rows if r["price_sell"] > 0 and _sane(r["price_sell"], r.get("price_sell_avg"))]
+    by_comm = {}
+    for s in sells:
+        by_comm.setdefault(s["id_commodity"], []).append(s)
+    best = {}   # (from terminal, to terminal) -> best leg
+    for b in buys:
+        for s in by_comm.get(b["id_commodity"], []):
+            if s["id_terminal"] == b["id_terminal"] or system(s) != system(b):
+                continue
+            margin = s["price_sell"] - b["price_buy"]
+            if margin <= 0:
+                continue
+            cap = scu
+            if b.get("scu_buy"):
+                cap = min(cap, b["scu_buy"])
+            if s.get("scu_sell"):
+                cap = min(cap, s["scu_sell"])
+            if cap < max(16, scu * 0.1):   # not worth the trip
+                continue
+            c = comms.get(b["id_commodity"], {})
+            leg = {"commodity": b["commodity_name"], "from": _term_name(terms, b["id_terminal"]),
+                   "to": _term_name(terms, s["id_terminal"]), "scu": cap, "buy": b["price_buy"],
+                   "sell": s["price_sell"], "invest": b["price_buy"] * cap, "profit": margin * cap,
+                   "illegal": bool(c.get("is_illegal")), "system": system(b),
+                   "age_h": round((now - min(b["date_modified"], s["date_modified"])) / 3600, 1)}
+            k = (b["id_terminal"], s["id_terminal"])
+            if k not in best or leg["profit"] > best[k]["profit"]:
+                best[k] = leg
+    loops, seen = [], set()
+    for (a, b), out in best.items():
+        if frozenset((a, b)) in seen:
+            continue
+        back = best.get((b, a))
+        if back and back["profit"] > out["profit"]:   # start from the side that pays more
+            out, back = back, out
+        seen.add(frozenset((a, b)))
+        loops.append({"profit": out["profit"] + (back["profit"] if back else 0), "out": out, "back": back,
+                      "invest": max(out["invest"], back["invest"] if back else 0), "system": out["system"],
+                      "age_h": max(out["age_h"], back["age_h"] if back else 0)})
+    loops.sort(key=lambda l: -l["profit"])
+    return loops
+
+
 def trade_loops(cfg):
     """Best round trips right now for one ship, from player-reported UEX prices.
 
     A leg is buy at A, sell at B, same star system, sized to the ship and to the
     stock/demand UEX reports. A loop is the best leg A->B plus the best leg back
-    B->A (or flying back empty). Only prices reported within `fresh_hours` count.
+    B->A (or flying back empty). Prices from the last `fresh_hours` are used; a
+    system with nothing that recent (Nyx gets few reports) falls back to older
+    prices so every system still gets its best loop, with the age shown.
     """
     scu = cfg.get("ship_scu", 696)
-    fresh = cfg.get("fresh_hours", 24) * 3600
+    windows = [cfg.get("fresh_hours", 24), 72, 168, 720]
+    systems = cfg.get("systems", ["Stanton", "Pyro", "Nyx"])
 
     def fetch():
         terms = {t["id"]: t for t in _uex("terminals")}
         comms = {c["id"]: c for c in _uex("commodities")}
         rows, now = _uex("commodities_prices_all"), time.time()
-        rows = [r for r in rows if now - (r.get("date_modified") or 0) < fresh]
-        system = lambda r: terms.get(r["id_terminal"], {}).get("star_system_name")
-        buys = [r for r in rows if r["price_buy"] > 0 and r.get("status_buy") != 0
-                and _sane(r["price_buy"], r.get("price_buy_avg"))]
-        sells = [r for r in rows if r["price_sell"] > 0 and _sane(r["price_sell"], r.get("price_sell_avg"))]
-        by_comm = {}
-        for s in sells:
-            by_comm.setdefault(s["id_commodity"], []).append(s)
-        best = {}   # (from terminal, to terminal) -> best leg
-        for b in buys:
-            for s in by_comm.get(b["id_commodity"], []):
-                if s["id_terminal"] == b["id_terminal"] or system(s) != system(b):
-                    continue
-                margin = s["price_sell"] - b["price_buy"]
-                if margin <= 0:
-                    continue
-                cap = scu
-                if b.get("scu_buy"):
-                    cap = min(cap, b["scu_buy"])
-                if s.get("scu_sell"):
-                    cap = min(cap, s["scu_sell"])
-                if cap < max(16, scu * 0.1):   # not worth the trip
-                    continue
-                c = comms.get(b["id_commodity"], {})
-                leg = {"commodity": b["commodity_name"], "from": _term_name(terms, b["id_terminal"]),
-                       "to": _term_name(terms, s["id_terminal"]), "scu": cap, "buy": b["price_buy"],
-                       "sell": s["price_sell"], "invest": b["price_buy"] * cap, "profit": margin * cap,
-                       "illegal": bool(c.get("is_illegal")), "system": system(b),
-                       "age_h": round((now - min(b["date_modified"], s["date_modified"])) / 3600, 1)}
-                k = (b["id_terminal"], s["id_terminal"])
-                if k not in best or leg["profit"] > best[k]["profit"]:
-                    best[k] = leg
-        loops, seen = [], set()
-        for (a, b), out in best.items():
-            if frozenset((a, b)) in seen:
-                continue
-            back = best.get((b, a))
-            # if the return leg pays more, list the loop starting from that side
-            if back and back["profit"] > out["profit"]:
-                out, back = back, out
-            seen.add(frozenset((a, b)))
-            loops.append({"profit": out["profit"] + (back["profit"] if back else 0), "out": out, "back": back,
-                          "invest": max(out["invest"], back["invest"] if back else 0), "system": out["system"]})
-        loops.sort(key=lambda l: -l["profit"])
-        return {"loops": loops[:10], "ship_scu": scu, "t": now, "prices": len(rows)}
+        fresh = [r for r in rows if now - (r.get("date_modified") or 0) < windows[0] * 3600]
+        loops = _loops(fresh, terms, comms, scu, now)
+        by_system = {}
+        for sysname in systems:
+            for hours in windows:
+                pick = [l for l in (loops if hours == windows[0] else
+                                    _loops([r for r in rows if now - (r.get("date_modified") or 0) < hours * 3600
+                                            and terms.get(r["id_terminal"], {}).get("star_system_name") == sysname],
+                                           terms, comms, scu, now))
+                        if l["system"] == sysname]
+                if pick:
+                    by_system[sysname] = {"loops": pick[:3], "window_h": hours}
+                    break
+        return {"loops": loops[:10], "by_system": by_system, "ship_scu": scu, "t": now, "prices": len(fresh)}
 
     return cached("loops", 1800, fetch)
 
