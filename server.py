@@ -22,7 +22,9 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-__version__ = "0.2.0"
+import feeds
+
+__version__ = "0.3.0"
 
 HERE = Path(__file__).resolve().parent
 CONF = Path(os.environ.get("HOMEBASE_CONFIG", "~/.config/homebase")).expanduser()
@@ -37,7 +39,10 @@ def load(name):
     if not path.exists():
         CONF.mkdir(parents=True, exist_ok=True)
         shutil.copy(HERE / "defaults" / name, path)
-    return json.loads(path.read_text())
+    data = json.loads(path.read_text())
+    if name == "settings.json":   # new settings get their defaults
+        data = {**json.loads((HERE / "defaults" / name).read_text()), **data}
+    return data
 
 
 def save(name, data):
@@ -420,6 +425,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, repos("refresh" in self.path))
         if path == "/api/links":
             return self.send(200, load("links.json"))
+        if path == "/api/ticker":
+            s = load("settings.json")
+            return self.send(200, {"prices": feeds.prices(s["coins"]), "loops": feeds.trade_loops(s["trade"]),
+                                   "trade": s["trade"]})
+        if path == "/api/news":
+            return self.send(200, feeds.news(load("settings.json")["news"]))
         if path == "/api/icon":
             u = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("u", [""])[0]
             known = {l["url"] for l in load("links.json")} | {a["url"] for a in load("apps.json")}

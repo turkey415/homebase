@@ -1,9 +1,52 @@
 {
   "port": 8600,
   "github_user": "turkey415",
-  "repo_roots": ["~"],
+  "repo_roots": [
+    "~"
+  ],
   "repo_depth": 3,
-  "repo_skip": [".cache", ".local", ".var", ".cargo", ".npm", "node_modules", "Games", ".mozilla", "go"],
-  "system_services": ["tailscaled.service", "lldpd.service", "snapd.service", "falcond.service"],
-  "search": "https://www.google.com/search?q="
+  "repo_skip": [
+    ".cache",
+    ".local",
+    ".var",
+    ".cargo",
+    ".npm",
+    "node_modules",
+    "Games",
+    ".mozilla",
+    "go"
+  ],
+  "system_services": [
+    "tailscaled.service",
+    "lldpd.service",
+    "snapd.service",
+    "falcond.service"
+  ],
+  "search": "https://www.google.com/search?q=",
+  "coins": [
+    {
+      "id": "ripple",
+      "symbol": "XRP"
+    }
+  ],
+  "trade": {
+    "ship_scu": 696,
+    "ship": "C2 Hercules",
+    "fresh_hours": 24,
+    "alert_min": 1500000
+  },
+  "news": [
+    {
+      "name": "Top stories",
+      "url": "https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en"
+    },
+    {
+      "name": "Star Citizen",
+      "url": "https://news.google.com/rss/search?q=%22Star+Citizen%22&hl=en-US&gl=US&ceid=US:en"
+    },
+    {
+      "name": "XRP",
+      "url": "https://news.google.com/rss/search?q=XRP+Ripple&hl=en-US&gl=US&ceid=US:en"
+    }
+  ]
 }
