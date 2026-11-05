@@ -175,9 +175,24 @@ def listening():
     return found
 
 
+_probe_cache = {}   # (port, process) -> (time, result)
+PROBE_TTL = 120     # web pages: check again after 2 min
+NOT_WEB_TTL = 6 * 3600   # anything else: leave it alone for hours (HyperHDR logs every poke)
+
+
+def cached_probe(port, proc):
+    key, now = (port, proc), time.time()
+    hit = _probe_cache.get(key)
+    if hit and now - hit[0] < (PROBE_TTL if hit[1] else NOT_WEB_TTL):
+        return hit[1]
+    res = http_probe(port)
+    _probe_cache[key] = (now, res)
+    return res
+
+
 def web_pages(skip):
     ports = {p: n for p, n in listening().items() if p not in skip and p != PORT}
-    results = list(POOL.map(lambda p: (p, http_probe(p)), sorted(ports)))
+    results = list(POOL.map(lambda p: (p, cached_probe(p, ports[p])), sorted(ports)))
     pages = []
     for port, hit in results:
         if hit:
