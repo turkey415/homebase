@@ -22,7 +22,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 HERE = Path(__file__).resolve().parent
 CONF = Path(os.environ.get("HOMEBASE_CONFIG", "~/.config/homebase")).expanduser()
@@ -247,6 +247,98 @@ def repos(force=False):
     return _repo_cache["data"]
 
 
+# ---------- link icons ----------
+# Each site's own best icon (apple-touch-icon or the largest <link rel=icon>),
+# fetched once and cached in ~/.cache/homebase/icons. Misses are retried after a day.
+
+import hashlib
+import ipaddress
+import urllib.request
+from html.parser import HTMLParser
+
+ICONS = Path("~/.cache/homebase/icons").expanduser()
+UA = "Mozilla/5.0 (X11; Linux x86_64) homebase/" + __version__
+
+
+class _IconLinks(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.found = []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        rel = (a.get("rel") or "").lower()
+        if tag == "link" and "icon" in rel and a.get("href"):
+            size = max([int(x) for x in re.findall(r"(\d+)x\d+", a.get("sizes") or "")] or [0])
+            if "apple-touch" in rel:
+                size = max(size, 180)
+            if (a.get("type") or "").endswith("svg") or a["href"].split("?")[0].endswith(".svg"):
+                size = max(size, 256)
+            self.found.append((size, a["href"]))
+
+
+def _private(host):
+    try:
+        return ipaddress.ip_address(host).is_private or host == "localhost"
+    except ValueError:
+        return host == "localhost" or host.endswith(".local")
+
+
+def _get(url, limit=600_000):
+    host = urllib.parse.urlsplit(url).hostname or ""
+    ctx = _ssl if _private(host) else None   # LAN gear uses self-signed certs
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
+    with urllib.request.urlopen(req, timeout=5, context=ctx) as r:
+        return r.read(limit), r.headers.get("Content-Type", ""), r.geturl()
+
+
+def _fetch_icon(url):
+    parts = urllib.parse.urlsplit(url)
+    origin = f"{parts.scheme}://{parts.netloc}"
+    cands = []
+    for page in (url, origin + "/"):
+        try:
+            html, ctype, final = _get(page)
+            if "html" in ctype:
+                p = _IconLinks()
+                p.feed(html.decode("utf-8", "replace"))
+                cands += [(sz, urllib.parse.urljoin(final, href)) for sz, href in p.found]
+                break
+        except Exception:
+            continue
+    cands.sort(key=lambda c: -c[0])
+    tries = [c[1] for c in cands] + [origin + "/apple-touch-icon.png", origin + "/favicon.ico"]
+    for t in tries:
+        try:
+            body, ctype, _ = _get(t)
+        except Exception:
+            continue
+        if body and (ctype.startswith("image/") or t.endswith((".ico", ".png", ".svg"))):
+            if not ctype.startswith("image/"):
+                ctype = "image/svg+xml" if t.endswith(".svg") else "image/png" if t.endswith(".png") else "image/x-icon"
+            return body, ctype.split(";")[0]
+    return None
+
+
+def icon_for(url):
+    ICONS.mkdir(parents=True, exist_ok=True)
+    key = hashlib.sha1(url.encode()).hexdigest()
+    data, meta = ICONS / key, ICONS / (key + ".type")
+    if meta.exists():
+        ctype = meta.read_text()
+        if ctype:
+            return data.read_bytes(), ctype
+        if time.time() - meta.stat().st_mtime < 86400:
+            return None
+    hit = _fetch_icon(url)
+    if hit:
+        data.write_bytes(hit[0])
+        meta.write_text(hit[1])
+    else:
+        meta.write_text("")
+    return hit
+
+
 # ---------- actions ----------
 
 def start_app(app):
@@ -313,6 +405,22 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, repos("refresh" in self.path))
         if path == "/api/links":
             return self.send(200, load("links.json"))
+        if path == "/api/icon":
+            u = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("u", [""])[0]
+            known = {l["url"] for l in load("links.json")} | {a["url"] for a in load("apps.json")}
+            if u not in known:   # only icons for your own links and apps
+                return self.send(404, {"error": "unknown"})
+            hit = icon_for(u)
+            if not hit:
+                return self.send(404, {"error": "no icon"})
+            body, ctype = hit
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "max-age=86400")
+            self.end_headers()
+            self.wfile.write(body)
+            return
         self.send(404, {"error": "not found"})
 
     def body(self):
@@ -327,8 +435,14 @@ class Handler(BaseHTTPRequestHandler):
         try:
             data = self.body()
             if path == "/api/links":
-                links = [{"name": str(l["name"])[:60], "url": str(l["url"])[:500], "group": str(l.get("group") or "Links")[:40]}
-                         for l in data if str(l.get("url", "")).startswith(("http://", "https://"))]
+                links = []
+                for l in data:
+                    if not str(l.get("url", "")).startswith(("http://", "https://")):
+                        continue
+                    row = {"name": str(l["name"])[:60], "url": str(l["url"])[:500], "group": str(l.get("group") or "Links")[:40]}
+                    if str(l.get("icon", "")).startswith(("http://", "https://", "/")):
+                        row["icon"] = str(l["icon"])[:500]
+                    links.append(row)
                 save("links.json", links)
                 return self.send(200, links)
             if path == "/api/start":
