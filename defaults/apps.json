@@ -1,15 +1,38 @@
 [
-  {"id": "csr", "name": "CSR Stats", "desc": "Star Citizen career stats + Starmap", "url": "http://127.0.0.1:7878", "repo": "~/csr",
-   "start": "python3 sc_stats.py --serve --no-browser --console --live \"$HOME/Games/star-citizen/drive_c/Program Files/Roberts Space Industries/StarCitizen\"", "cwd": "~/csr"},
-  {"id": "cargo", "name": "SC Cargo Tracker", "desc": "Live trade runs and profit", "url": "http://127.0.0.1:8770",
-   "start": "python3 sc_cargo.py", "cwd": "~/sc-log-stats"},
-  {"id": "hyperhdr", "name": "HyperHDR", "desc": "TV backlight screen sync", "url": "http://localhost:8090", "service": "hyperhdr.service"},
-  {"id": "wled", "name": "WLED", "desc": "TV LED strip controller", "url": "http://10.2.1.99"},
-  {"id": "perfdeck", "name": "Perf-Deck", "desc": "iperf3 server + dashboard", "url": "http://127.0.0.1:8520", "service": "iperf-deck.service", "repo": "~/iperf-deck"},
-  {"id": "gxl", "name": "GXL Event Server", "desc": "GXL-LANapp test bench", "url": "http://127.0.0.1:8000", "service": "gxl-server.service", "repo": "~/GXL-LANapp"},
-  {"id": "undertail", "name": "UnderTail", "desc": "Headscale console", "url": "http://127.0.0.1:8088", "repo": "~/undertail",
-   "start": "python3 -m undertail -c \"$HOME/.config/undertail/undertail.toml\" serve", "cwd": "~/undertail"},
-  {"id": "probe01", "name": "Probe Deck · probe-01", "desc": "Radxa PoE probe", "url": "https://10.2.1.221/", "repo": "~/probe-deck"},
-  {"id": "probe02", "name": "Probe Deck · probe-02", "desc": "Pi 4 probe (Tailscale)", "url": "https://10.20.1.54/"},
-  {"id": "glprobe", "name": "GL Probe", "desc": "Slate 7 port tester (AP mode address)", "url": "https://10.2.1.235:8088/", "repo": "~/gl-probe"}
+  {
+    "id": "hyperhdr",
+    "name": "HyperHDR \u00b7 texas-nober",
+    "desc": "TV backlight screen sync",
+    "url": "http://10.2.1.143:8090"
+  },
+  {
+    "id": "wled",
+    "name": "WLED",
+    "desc": "TV LED strip controller",
+    "url": "http://10.2.1.99"
+  },
+  {
+    "id": "homeassistant",
+    "name": "Home Assistant",
+    "desc": "Home automation",
+    "url": "http://homeassistant.local:8123"
+  },
+  {
+    "id": "probe01",
+    "name": "Probe Deck \u00b7 probe-01",
+    "desc": "Radxa PoE probe",
+    "url": "https://10.2.1.221/"
+  },
+  {
+    "id": "probe02",
+    "name": "Probe Deck \u00b7 probe-02",
+    "desc": "Pi 4 probe (Tailscale)",
+    "url": "https://10.20.1.54/"
+  },
+  {
+    "id": "glprobe",
+    "name": "GL Probe",
+    "desc": "Slate 7 port tester (AP mode address)",
+    "url": "https://10.2.1.235:8088/"
+  }
 ]

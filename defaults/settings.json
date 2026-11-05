@@ -7,14 +7,17 @@
   "repo_depth": 3,
   "repo_skip": [
     ".cache",
-    ".local",
-    ".var",
     ".cargo",
-    ".npm",
-    "node_modules",
-    "Games",
+    ".local",
     ".mozilla",
-    "go"
+    ".npm",
+    ".var",
+    "AppData",
+    "Games",
+    "OneDrive",
+    "Program Files",
+    "go",
+    "node_modules"
   ],
   "system_services": [
     "tailscaled.service",
@@ -48,5 +51,8 @@
       "name": "XRP",
       "url": "https://news.google.com/rss/search?q=XRP+Ripple&hl=en-US&gl=US&ceid=US:en"
     }
+  ],
+  "windows_services": [
+    "Tailscale"
   ]
 }

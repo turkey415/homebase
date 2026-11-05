@@ -24,11 +24,22 @@ from pathlib import Path
 
 import feeds
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 HERE = Path(__file__).resolve().parent
-CONF = Path(os.environ.get("HOMEBASE_CONFIG", "~/.config/homebase")).expanduser()
-STATE = Path("~/.local/state/homebase").expanduser()
+WINDOWS = os.name == "nt"
+if WINDOWS:
+    _appdata = Path(os.environ.get("APPDATA", "~/AppData/Roaming")).expanduser()
+    _local = Path(os.environ.get("LOCALAPPDATA", "~/AppData/Local")).expanduser()
+    CONF = Path(os.environ.get("HOMEBASE_CONFIG", _appdata / "homebase"))
+    STATE = _local / "homebase" / "logs"
+    CACHE = _local / "homebase" / "cache"
+    NO_WINDOW = subprocess.CREATE_NO_WINDOW   # no console flashing up under pythonw
+else:
+    CONF = Path(os.environ.get("HOMEBASE_CONFIG", "~/.config/homebase")).expanduser()
+    STATE = Path("~/.local/state/homebase").expanduser()
+    CACHE = Path("~/.cache/homebase").expanduser()
+    NO_WINDOW = 0
 HOME = Path.home()
 POOL = ThreadPoolExecutor(max_workers=24)
 MINE = "turkey415"
@@ -57,7 +68,8 @@ def expand(p):
 
 def run(cmd, cwd=None, timeout=5):
     try:
-        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout,
+                           creationflags=NO_WINDOW, errors="replace")
         return r.stdout
     except (OSError, subprocess.TimeoutExpired):
         return ""
@@ -121,8 +133,29 @@ def user_units():
     return sorted(names)
 
 
+def win_services(names):
+    """Windows services from settings (view-only: starting them needs admin)."""
+    res = []
+    for name in names:
+        out = run(["sc", "query", name])
+        state = re.search(r"STATE\s*:\s*\d+\s+(\w+)", out)
+        if not state:
+            continue
+        conf = run(["sc", "qc", name])
+        start = re.search(r"START_TYPE\s*:\s*\d+\s+(\w+)", conf)
+        disp = re.search(r"DISPLAY_NAME\s*:\s*(.+)", conf)
+        st = state.group(1).upper()
+        res.append({"unit": name, "desc": disp.group(1).strip() if disp else "",
+                    "active": "active" if st == "RUNNING" else "inactive", "sub": st.lower(),
+                    "enabled": (start.group(1).lower().replace("_start", "") if start else ""),
+                    "since": "", "user": False})
+    return res
+
+
 def services():
     s = load("settings.json")
+    if WINDOWS:
+        return win_services(s.get("windows_services", []))
     return unit_info(user_units(), True) + unit_info(s.get("system_services", []), False)
 
 
@@ -161,7 +194,26 @@ def http_probe(port):
     return None
 
 
+def listening_windows():
+    names = {}
+    for line in run(["tasklist", "/FO", "CSV", "/NH"]).splitlines():
+        parts = [p.strip('"') for p in line.split('","')]
+        if len(parts) > 1:
+            names[parts[1]] = parts[0].removesuffix(".exe")
+    found = {}
+    for line in run(["netstat", "-ano", "-p", "TCP"]).splitlines():
+        parts = line.split()
+        if len(parts) < 5 or parts[3] != "LISTENING":
+            continue
+        host, _, port = parts[1].rpartition(":")
+        if port.isdigit() and (host in ("0.0.0.0", "[::]") or host.startswith("127.")):
+            found.setdefault(int(port), names.get(parts[4], ""))
+    return found
+
+
 def listening():
+    if WINDOWS:
+        return listening_windows()
     out = run(["ss", "-ltnpH"])
     found = {}
     for line in out.splitlines():
@@ -276,7 +328,7 @@ import ipaddress
 import urllib.request
 from html.parser import HTMLParser
 
-ICONS = Path("~/.cache/homebase/icons").expanduser()
+ICONS = CACHE / "icons"
 UA = "Mozilla/5.0 (X11; Linux x86_64) homebase/" + __version__
 
 
@@ -364,8 +416,10 @@ def icon_for(url):
 def start_app(app):
     STATE.mkdir(parents=True, exist_ok=True)
     log = open(STATE / f"{app['id']}.log", "ab")
+    extra = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS | NO_WINDOW}
+             if WINDOWS else {"start_new_session": True})
     subprocess.Popen(os.path.expandvars(app["start"]), shell=True, cwd=expand(app.get("cwd", "~")),
-                     stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
+                     stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, **extra)
 
 
 def service_action(unit, action, user):
@@ -373,7 +427,7 @@ def service_action(unit, action, user):
         raise ValueError("bad action")
     if user and unit not in user_units():
         raise ValueError("unknown unit")
-    if not user:
+    if not user or WINDOWS:
         raise ValueError("system services are view-only")
     r = subprocess.run(["systemctl", "--user", action, unit], capture_output=True, text=True, timeout=20)
     if r.returncode:
@@ -495,6 +549,8 @@ if __name__ == "__main__":
     a = ap.parse_args()
     PORT = a.port
     MINE = load("settings.json").get("github_user", MINE)
+    for d in (CONF, STATE, CACHE):
+        d.mkdir(parents=True, exist_ok=True)
     threading.Thread(target=repos, daemon=True).start()
     print(f"homebase {__version__} on http://{a.bind}:{a.port}/", flush=True)
     ThreadingHTTPServer((a.bind, a.port), Handler).serve_forever()
