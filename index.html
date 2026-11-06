@@ -421,9 +421,10 @@ async function loadStatus() {
   $('#s-apps').innerHTML = `${up}<em> / ${s.apps.length}</em>`;
   $('#apps-meta').textContent = `checked ${new Date().toLocaleTimeString()}`;
   $('#apps').innerHTML = s.apps.map(a => {
-    const svc = a.service && s.services.find(x => x.unit === a.service);
+    const unit = a.service || (a.proc && a.id);
+    const svc = unit && s.services.find(x => x.unit === unit);
     let acts = a.up ? `<a class="btn primary" href="${esc(a.url)}">Open</a>` : '';
-    if (!a.up && a.start) acts += `<button class="btn" data-start="${esc(a.id)}">Start</button>`;
+    if (!a.up && a.start && !svc) acts +=`<button class="btn" data-start="${esc(a.id)}">Start</button>`;
     if (svc) acts += svc.active === 'active'
       ? `<button class="btn" data-svc="${esc(svc.unit)}" data-act="restart">Restart</button><button class="btn danger" data-svc="${esc(svc.unit)}" data-act="stop">Stop</button>`
       : `<button class="btn" data-svc="${esc(svc.unit)}" data-act="start">Start service</button>`;
@@ -440,7 +441,9 @@ async function loadStatus() {
   $('#services').innerHTML = `<table><thead><tr><th>Service</th><th>State</th><th>At login</th><th></th></tr></thead><tbody>${
     s.services.map(x => {
       const cls = x.active === 'active' ? 'active' : x.active === 'failed' ? 'failed' : 'inactive';
-      const btn = !x.user ? '<span class="tag">system</span>' : x.active === 'active'
+      const btn = !x.user ? '<span class="tag">system</span>'
+        : x.self ? `<button class="btn" data-svc="${esc(x.unit)}" data-act="restart">Restart</button>`
+        : x.active === 'active'
         ? `<button class="btn" data-svc="${esc(x.unit)}" data-act="restart">Restart</button> <button class="btn danger" data-svc="${esc(x.unit)}" data-act="stop">Stop</button>`
         : `<button class="btn" data-svc="${esc(x.unit)}" data-act="start">Start</button>`;
       return `<tr><td><b>${esc(x.unit.replace(/\.service$/, ''))}</b><br><span style="color:var(--muted);font-size:12px">${esc(x.desc)}</span></td>
@@ -461,7 +464,7 @@ document.addEventListener('click', async e => {
     if (b.dataset.start) { await post('/api/start', {id: b.dataset.start}); toast('Starting… give it a few seconds'); setTimeout(loadStatus, 3000); }
     else { await post('/api/service', {unit: b.dataset.svc, action: b.dataset.act, user: true}); toast(`${b.dataset.act}: ${b.dataset.svc}`); }
   } catch (err) { toast('Failed: ' + err.message); }
-  setTimeout(loadStatus, 800);
+  setTimeout(loadStatus, b.dataset.svc === 'homebase' ? 3000 : 800);
 });
 
 // repos

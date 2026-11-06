@@ -25,8 +25,10 @@ sudo ~/homebase/tools/firefox-newtab.sh    # optional: Firefox new tabs open hom
    This adds a hidden-window shortcut to your Startup folder and starts it now.
 4. Optional, in an **administrator** PowerShell: `powershell -ExecutionPolicy Bypass -File tools\firefox-newtab.ps1`
 
-`-Remove` on either script undoes it. On Windows the Services list is view-only
-and shows the services named in `windows_services`.
+`-Remove` on either script undoes it. On Windows the Services list shows homebase
+itself and any app card with `"proc"` (its .exe name) and `"start"`, with Start, Stop
+and Restart buttons; "At login" means a shortcut of the same name is in the Startup
+folder. Windows services named in `windows_services` are listed view-only.
 
 ## Config
 

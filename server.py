@@ -15,6 +15,7 @@ import shutil
 import socket
 import ssl
 import subprocess
+import sys
 import threading
 import time
 import urllib.parse
@@ -25,7 +26,7 @@ from pathlib import Path
 import alerts
 import feeds
 
-__version__ = "0.7.0"
+__version__ = "0.8.0"
 
 HERE = Path(__file__).resolve().parent
 WINDOWS = os.name == "nt"
@@ -153,10 +154,65 @@ def win_services(names):
     return res
 
 
+# Windows has no user services: things that start at login are Startup-folder shortcuts.
+# homebase itself, plus any app with "proc" (its .exe name) and "start", is listed as one,
+# and homebase stops and restarts them itself.
+
+def startup_link(name):
+    d = Path(os.environ.get("APPDATA", "")) / "Microsoft/Windows/Start Menu/Programs/Startup"
+    return (d / f"{name}.lnk").exists()
+
+
+def win_running():
+    names = set()
+    for line in run(["tasklist", "/FO", "CSV", "/NH"]).splitlines():
+        names.add(line.split('","')[0].strip('"').lower())
+    return names
+
+
+def login_apps():
+    return [a for a in load("apps.json") if a.get("proc") and a.get("start")]
+
+
+def win_login_items():
+    running = win_running()
+    rows = [{"unit": "homebase", "desc": "This start page", "active": "active", "sub": "running",
+             "enabled": "at login" if startup_link("homebase") else "manual", "since": "", "user": True, "self": True}]
+    for a in login_apps():
+        up = a["proc"].lower() in running
+        rows.append({"unit": a["id"], "desc": a.get("desc") or a["name"], "active": "active" if up else "inactive",
+                     "sub": "running" if up else "stopped",
+                     "enabled": "at login" if startup_link(a["name"]) else "manual", "since": "", "user": True})
+    return rows
+
+
+def login_action(unit, action):
+    if unit == "homebase":
+        if action != "restart":
+            raise ValueError("homebase can only be restarted from here")
+        # a new copy waits for this one to let go of the port (see the bind retry below)
+        subprocess.Popen([sys.executable, str(HERE / "server.py")] + sys.argv[1:], cwd=str(HERE),
+                         creationflags=subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS | NO_WINDOW,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        threading.Timer(0.5, os._exit, (0,)).start()
+        return
+    app = next((a for a in login_apps() if a["id"] == unit), None)
+    if not app:
+        raise ValueError("unknown unit")
+    if action in ("stop", "restart"):
+        run(["taskkill", "/IM", app["proc"], "/T", "/F"], timeout=10)
+        for _ in range(20):
+            if app["proc"].lower() not in win_running():
+                break
+            time.sleep(0.25)
+    if action in ("start", "restart"):
+        start_app(app)
+
+
 def services():
     s = load("settings.json")
     if WINDOWS:
-        return win_services(s.get("windows_services", []))
+        return win_login_items() + win_services(s.get("windows_services", []))
     return unit_info(user_units(), True) + unit_info(s.get("system_services", []), False)
 
 
@@ -426,6 +482,8 @@ def start_app(app):
 def service_action(unit, action, user):
     if action not in ("start", "stop", "restart"):
         raise ValueError("bad action")
+    if WINDOWS and user:
+        return login_action(unit, action)
     if user and unit not in user_units():
         raise ValueError("unknown unit")
     if not user or WINDOWS:
@@ -556,4 +614,13 @@ if __name__ == "__main__":
         d.mkdir(parents=True, exist_ok=True)
     threading.Thread(target=repos, daemon=True).start()
     print(f"homebase {__version__} on http://{a.bind}:{a.port}/", flush=True)
-    ThreadingHTTPServer((a.bind, a.port), Handler).serve_forever()
+    for attempt in range(40):   # on a restart the old copy may still hold the port for a moment
+        try:
+            ThreadingHTTPServer.allow_reuse_address = not WINDOWS   # on Windows it lets two copies share the port
+            httpd = ThreadingHTTPServer((a.bind, a.port), Handler)
+            break
+        except OSError:
+            if attempt == 39:
+                raise
+            time.sleep(0.25)
+    httpd.serve_forever()
