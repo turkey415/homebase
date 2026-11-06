@@ -22,9 +22,10 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import alerts
 import feeds
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"
 
 HERE = Path(__file__).resolve().parent
 WINDOWS = os.name == "nt"
@@ -483,6 +484,8 @@ class Handler(BaseHTTPRequestHandler):
             s = load("settings.json")
             return self.send(200, {"prices": feeds.prices(s["coins"]), "loops": feeds.trade_loops(s["trade"]),
                                    "trade": s["trade"]})
+        if path == "/api/alerts":
+            return self.send(200, alerts.board(load("settings.json")["alerts"]))
         if path == "/api/news":
             return self.send(200, feeds.news(load("settings.json")["news"]))
         if path == "/api/icon":

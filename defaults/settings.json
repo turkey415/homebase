@@ -54,5 +54,10 @@
   ],
   "windows_services": [
     "Tailscale"
-  ]
+  ],
+  "alerts": {
+    "zip": "",
+    "state": "TX",
+    "quake_km": 400
+  }
 }

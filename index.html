@@ -211,6 +211,46 @@ td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow
 .loop .leg { color: var(--text-2); margin-top: 4px; }
 .loop .leg b { color: var(--text); }
 .loop .m { color: var(--muted); font-size: 11px; margin-top: 5px; }
+/* emergency board: a digital status display, colour follows the condition level */
+.eas { --lc: #39ff88; position: relative; display: grid; grid-template-columns: 210px 1fr; grid-template-rows: auto auto auto; gap: 10px 16px;
+  margin: 0 0 22px; padding: 14px 16px 12px; border-radius: 12px; overflow: hidden;
+  background: radial-gradient(120% 140% at 0% 0%, rgba(57,255,136,.05), transparent 60%), #070a08;
+  border: 1px solid #1d2a22; box-shadow: inset 0 0 0 1px rgba(0,0,0,.9), inset 0 0 40px rgba(0,0,0,.85), 0 10px 26px rgba(0,0,0,.45);
+  font-family: var(--mono); }
+.eas::after { content: ""; position: absolute; inset: 0; pointer-events: none;   /* scanlines + glass */
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.28) 0 1px, transparent 1px 3px), linear-gradient(170deg, rgba(255,255,255,.05), transparent 30%); }
+.eas[data-l="1"] { --lc: #4fb3ff; } .eas[data-l="2"] { --lc: #ffe14a; } .eas[data-l="3"] { --lc: #ff9a2e; } .eas[data-l="4"] { --lc: #ff3b30; }
+.eas[data-l="4"] { border-color: #5a1a16; animation: easred 1.6s ease-in-out infinite; }
+@keyframes easred { 50% { box-shadow: inset 0 0 0 1px rgba(0,0,0,.9), inset 0 0 40px rgba(0,0,0,.85), 0 0 30px rgba(255,59,48,.45); } }
+.eas-cond { grid-row: 1 / 3; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding-right: 14px; border-right: 1px solid #16211b; }
+.eas-cond .k { font-size: 10px; letter-spacing: 3px; color: #5f7a6a; }
+.eas-cond .v { font: 800 34px/1 var(--mono); letter-spacing: 4px; color: var(--lc); text-shadow: 0 0 8px var(--lc), 0 0 22px color-mix(in srgb, var(--lc) 50%, transparent); }
+.eas-cond .bar { display: flex; gap: 4px; margin-top: 4px; }
+.eas-cond .bar i { flex: 1; height: 7px; border-radius: 1px; background: #121a15; box-shadow: inset 0 0 0 1px #1c2820; }
+.eas-cond .bar i.on { background: var(--lc); box-shadow: 0 0 8px var(--lc); }
+.eas-cond .w { font-size: 10.5px; color: #6f8b7b; letter-spacing: 1px; text-transform: uppercase; margin-top: 2px; }
+.eas-ch { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
+.chn { --c: #2d4a39; all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 3px; padding: 7px 9px; border-radius: 6px;
+  background: #0b110d; border: 1px solid #17231c; }
+.chn:hover { border-color: #2a3d31; } .chn.sel { border-color: var(--c); }
+.chn[data-l="0"] { --c: #39ff88; } .chn[data-l="1"] { --c: #4fb3ff; } .chn[data-l="2"] { --c: #ffe14a; } .chn[data-l="3"] { --c: #ff9a2e; } .chn[data-l="4"] { --c: #ff3b30; }
+.chn .h { display: flex; align-items: center; gap: 6px; font-size: 10px; letter-spacing: 2px; color: #7d9a89; }
+.chn .h b { width: 7px; height: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 7px var(--c); flex: none; }
+.chn[data-l="4"] .h b { animation: lampb .5s steps(1) infinite; }
+.chn .s { font-size: 12px; color: var(--c); text-shadow: 0 0 6px color-mix(in srgb, var(--c) 60%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eas-tape { grid-column: 2; overflow: hidden; border-top: 1px solid #16211b; padding-top: 7px; white-space: nowrap;
+  mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
+.tape-in { display: inline-block; font-size: 12px; letter-spacing: 1.5px; color: var(--lc); text-shadow: 0 0 6px var(--lc); padding-left: 100%;
+  animation: tape var(--dur, 40s) linear infinite; }
+@keyframes tape { to { transform: translateX(-100%); } }
+.eas-detail { grid-column: 1 / -1; display: none; border-top: 1px solid #16211b; padding-top: 8px; font-size: 11.5px; color: #a9c4b4; }
+.eas-detail.on { display: block; }
+.eas-detail a, .eas-detail div.it { display: block; padding: 3px 0; color: #a9c4b4; }
+.eas-detail a:hover { color: #fff; }
+.eas-detail .lv { display: inline-block; min-width: 62px; color: var(--c, #39ff88); }
+.eas-detail .note { color: #5f7a6a; margin-top: 4px; }
+@media (max-width: 800px) { .eas { grid-template-columns: 1fr; } .eas-cond { grid-row: auto; border-right: 0; } .eas-tape { grid-column: 1; } }
+
 /* news: a wire-service teletype. Paper rolls up out of the machine; headlines type in. */
 .tty { border-radius: 12px; overflow: hidden; box-shadow: 0 14px 34px rgba(0,0,0,.5); }
 .paper { position: relative; height: 300px; overflow-y: auto; scrollbar-width: none; padding: 26px 34px 10px;
@@ -279,6 +319,14 @@ td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow
     <div class="tile"><div class="n" id="s-repos">–</div><div class="l">Repos</div></div>
     <div class="tile"><div class="n" id="s-dirty">–</div><div class="l">Repos with changes</div></div>
   </div>
+
+  <section class="eas" id="eas" data-l="0">
+    <div class="eas-cond"><div class="k">CONDITION</div><div class="v" id="eas-level">----</div>
+      <div class="bar" id="eas-bar"><i></i><i></i><i></i><i></i><i></i></div><div class="w" id="eas-where">acquiring…</div></div>
+    <div class="eas-ch" id="eas-ch"></div>
+    <div class="eas-tape"><div class="tape-in" id="eas-tape">STANDBY</div></div>
+    <div class="eas-detail" id="eas-detail"></div>
+  </section>
 
   <div class="top2">
     <section id="links-sec">
@@ -605,6 +653,64 @@ function ttyChannel(fresh) {
   ttyPump();
 }
 $('#ntabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b && +b.dataset.tab !== newsTab) { newsTab = +b.dataset.tab; ttyChannel(true); } });
+// emergency board
+const EAS_NAMES = {weather: 'WEATHER', civil: 'CIVIL', terror: 'NTAS', quake: 'QUAKE', tropical: 'TROPICAL', space: 'SPACE WX', fema: 'FEMA'};
+const EAS_LV = ['CLEAR', 'INFO', 'ADVISORY', 'WATCH', 'WARNING'];
+let easData = null, easSel = null;
+function easSummary(k, c) {
+  if (c.error && !(c.items || c.near || []).length) return 'NO DATA';
+  if (k === 'space') { const n = c.now || {}; return `R${n.R ?? 0} S${n.S ?? 0} G${n.G ?? 0}`; }
+  if (k === 'quake') return c.near.length ? `M${Math.max(...c.near.map(q => q.mag || 0)).toFixed(1)} · ${c.near.length} NEAR` : 'NONE NEAR';
+  if (k === 'terror') return c.items.length ? c.items.map(i => i.type.toUpperCase()).join(', ') : 'NO ADVISORY';
+  if (k === 'tropical') return c.items.length ? `${c.items.length} ACTIVE` : 'NONE ACTIVE';
+  if (k === 'fema') return c.items.length ? `${c.items.length} DECL · 30D` : 'NONE · 30D';
+  return c.items.length ? `${c.items.length} ${c.items.length === 1 ? 'ALERT' : 'ALERTS'}` : 'NO ALERTS';
+}
+function easLines(k, c) {
+  const L = (lv, txt, url) => url ? `<a href="${esc(url)}" target="_blank" rel="noopener" style="--c:${['#39ff88','#4fb3ff','#ffe14a','#ff9a2e','#ff3b30'][lv]}"><span class="lv">${EAS_LV[lv]}</span>${esc(txt)}</a>`
+    : `<div class="it"><span class="lv">${EAS_LV[lv]}</span>${esc(txt)}</div>`;
+  if (k === 'weather' || k === 'civil') return c.items.map(a => L(a.level, `${a.event} · ${a.area || ''}${a.ends ? ' · until ' + new Date(a.ends).toLocaleString([], {weekday: 'short', hour: 'numeric', minute: '2-digit'}) : ''}`, a.url));
+  if (k === 'terror') return c.items.length ? c.items.map(i => L(c.level, `${i.type}: ${i.summary}`, i.url)) : [L(0, 'No current NTAS bulletin or alert. There is no public wartime/DEFCON feed; this is the official public threat level.', 'https://www.dhs.gov/ntas')];
+  if (k === 'quake') return [...c.near.map(q => L(q.mag >= 6 ? 4 : q.mag >= 5 ? 3 : q.mag >= 4 ? 2 : 1, `M${q.mag} · ${q.place} · ${q.km} km away · ${ago(q.t)}`, q.url)),
+    ...c.big.map(q => L(1, `Worldwide M${q.mag} · ${q.place}${q.tsunami ? ' · tsunami flag' : ''}`, q.url))];
+  if (k === 'tropical') return c.items.map(s => L(s.km != null && s.km < 800 ? 3 : 1, `${s.kind || ''} ${s.name} · ${s.wind_mph || '?'} mph${s.km != null ? ' · ' + s.km + ' km away' : ''}`, s.url));
+  if (k === 'space') return ['R', 'S', 'G'].map(x => L(c.level, `${{R: 'Radio blackout', S: 'Solar radiation storm', G: 'Geomagnetic storm'}[x]}: ${x}${(c.now || {})[x] ?? 0} ${((c.text || {})[x] || 'none')}`, 'https://www.swpc.noaa.gov/'));
+  if (k === 'fema') return c.items.map(d => L(1, `${d.id} · ${d.kind} · ${d.title} · ${d.date}`, d.url));
+  return [];
+}
+function renderEas() {
+  const d = easData; if (!d || !d.channels) return;
+  const box = $('#eas'); box.dataset.l = d.level_n;
+  $('#eas-level').textContent = d.level;
+  $('#eas-bar').innerHTML = [0, 1, 2, 3, 4].map(i => `<i class="${i <= d.level_n ? 'on' : ''}"></i>`).join('');
+  $('#eas-where').textContent = d.where ? `watching ${d.where.place} ${d.where.zip}` : `watching all of ${d.state || '?'} · set a zip`;
+  $('#eas-ch').innerHTML = Object.entries(d.channels).map(([k, c]) => `<button class="chn${easSel === k ? ' sel' : ''}" data-k="${k}" data-l="${c.level}">
+    <span class="h"><b></b>${EAS_NAMES[k] || k.toUpperCase()}</span><span class="s">${esc(easSummary(k, c))}</span></button>`).join('');
+  // the tape scrolls every active item, worst first
+  const tape = [];
+  for (const [k, c] of Object.entries(d.channels)) {
+    if (k === 'weather' || k === 'civil') c.items.forEach(a => tape.push([a.level, `${a.event.toUpperCase()} — ${(a.area || '').toUpperCase()}`]));
+    if (k === 'terror') c.items.forEach(i => tape.push([c.level, `NTAS ${i.type.toUpperCase()}: ${i.summary.toUpperCase()}`]));
+    if (k === 'quake') c.near.forEach(q => tape.push([1, `QUAKE M${q.mag} ${q.km} KM — ${(q.place || '').toUpperCase()}`]));
+    if (k === 'tropical') c.items.forEach(s => tape.push([1, `${(s.kind || 'STORM').toUpperCase()} ${s.name.toUpperCase()} ${s.wind_mph || ''} MPH`]));
+    if (k === 'space' && c.level >= 2) tape.push([c.level, `SPACE WEATHER G${c.now.G} S${c.now.S} R${c.now.R}`]);
+  }
+  tape.sort((a, b) => b[0] - a[0]);
+  const txt = tape.length ? tape.map(t => t[1]).join('   ◆   ') : 'ALL CHANNELS NOMINAL   ◆   NO ACTIVE ALERTS FOR THIS AREA';
+  const el = $('#eas-tape'); if (el.textContent !== txt) { el.textContent = txt; el.style.setProperty('--dur', Math.max(25, txt.length / 6) + 's'); }
+  const det = $('#eas-detail');
+  if (easSel && d.channels[easSel]) {
+    const lines = easLines(easSel, d.channels[easSel]);
+    det.innerHTML = (lines.length ? lines.join('') : '<div class="it">Nothing active.</div>') +
+      (d.channels[easSel].error ? `<div class="note">feed error: ${esc(d.channels[easSel].error)}</div>` : '');
+    det.classList.add('on');
+  } else det.classList.remove('on');
+  document.title = d.level_n >= 4 ? '⚠ WARNING · homebase' : 'homebase';
+}
+$('#eas-ch').addEventListener('click', e => { const b = e.target.closest('.chn'); if (!b) return; easSel = easSel === b.dataset.k ? null : b.dataset.k; renderEas(); });
+async function loadEas() { try { easData = await (await fetch('/api/alerts')).json(); renderEas(); } catch {} }
+loadEas(); setInterval(loadEas, 120000);
+
 let newsFirst = true;
 async function loadNews() { try { newsData = await (await fetch('/api/news')).json(); ttyChannel(newsFirst); newsFirst = false; } catch {} }
 
