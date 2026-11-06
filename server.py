@@ -24,7 +24,7 @@ from pathlib import Path
 
 import feeds
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 HERE = Path(__file__).resolve().parent
 WINDOWS = os.name == "nt"

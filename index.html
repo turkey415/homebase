@@ -87,23 +87,55 @@ section { margin-bottom: 30px; }
               radial-gradient(closest-side at 40% 95%, rgba(25,158,112,.16), transparent); filter: blur(30px); }
 .dock > * { position: relative; z-index: 1; }
 .links { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: 10px; grid-auto-flow: dense; }
-/* each group is a tile as wide as its icons, so short groups share a row */
-.group { grid-column: span var(--span, 1); background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.06);
-  border-radius: 14px; padding: 8px 6px 6px; min-width: 0; }
-.group h3 { margin: 0 0 4px 6px; font-size: 9.5px; color: var(--text-2); text-transform: uppercase; letter-spacing: 1.3px; opacity: .75;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.group .list { display: grid; grid-template-columns: repeat(var(--span, 1), minmax(0, 1fr)); gap: 6px 2px; min-height: 40px; }
-.link { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 4px 0; border-radius: 12px; text-align: center; min-width: 0; }
-.link .ico { width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; font: 700 19px var(--mono); color: #fff;
-  position: relative; overflow: hidden; transition: transform .15s ease, box-shadow .15s ease;
-  box-shadow: 0 6px 16px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.18); }
-.link .ico::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background: linear-gradient(180deg, rgba(255,255,255,.16), transparent 45%); }
-.link .ico img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #fff; }
-.link .ico img.pad { object-fit: contain; padding: 7px; }
-.link:hover .ico { transform: translateY(-3px) scale(1.06); box-shadow: 0 12px 24px rgba(0,0,0,.45), 0 0 0 2px rgba(57,135,229,.55); }
-.link .t { font-size: 10.5px; color: var(--text); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
-.link .x { display: none; position: absolute; top: -2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; border: 0; z-index: 2;
+/* each group is a tile as wide as its icons, so short groups share a row.
+   Styled as a ship console plate: brushed metal, corner screws, stencilled label. */
+.group { grid-column: span var(--span, 1); position: relative; min-width: 0; padding: 9px 7px 8px; border-radius: 10px;
+  --screw: radial-gradient(circle at 50% 50%, #8a9099 0 1.2px, #3a3f46 1.6px 2.6px, transparent 3px);
+  background:
+    var(--screw) 5px 5px / 7px 7px no-repeat, var(--screw) calc(100% - 5px) 5px / 7px 7px no-repeat,
+    var(--screw) 5px calc(100% - 5px) / 7px 7px no-repeat, var(--screw) calc(100% - 5px) calc(100% - 5px) / 7px 7px no-repeat,
+    repeating-linear-gradient(90deg, rgba(255,255,255,.018) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #2b2f35, #1a1d21);
+  border: 1px solid #3b4047;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), inset 0 -2px 0 rgba(0,0,0,.45), 0 6px 14px rgba(0,0,0,.45); }
+.group h3 { display: flex; align-items: center; gap: 6px; width: fit-content; max-width: calc(100% - 16px); margin: 0 auto 7px;
+  padding: 2px 8px; border-radius: 3px; background: #0c0e10; border: 1px solid #2c3036;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.05);
+  font: 700 9px var(--mono); letter-spacing: 1.6px; text-transform: uppercase; color: #f4a92a; opacity: 1;
+  text-shadow: 0 0 6px rgba(244,169,42,.45); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.group h3::before { content: ""; width: 5px; height: 5px; border-radius: 50%; flex: none; background: #4ade80; box-shadow: 0 0 6px #4ade80; }
+.group .list { display: grid; grid-template-columns: repeat(var(--span, 1), minmax(0, 1fr)); gap: 9px 2px; min-height: 40px; }
+.link { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px 0 2px; border-radius: 12px; text-align: center; min-width: 0; }
+/* clear acrylic keycap in a recessed bezel, icon sitting under the plastic, backlit in its own colour */
+.link .ico { width: 46px; height: 46px; border-radius: 9px; display: grid; place-items: center; font: 700 19px var(--mono); color: #fff;
+  background: radial-gradient(130% 90% at 50% 100%, color-mix(in srgb, var(--glow, #3987e5) 55%, #15181c), #15181c 75%);
+  position: relative; overflow: hidden; transition: transform .08s ease, box-shadow .15s ease, filter .15s ease;
+  box-shadow:
+    0 0 0 3px #0b0c0e, 0 0 0 4px #454a52,            /* bezel ring */
+    0 3px 0 3px #07080a,                                /* key travel / depth */
+    inset 0 0 0 1px rgba(255,255,255,.38),              /* polished acrylic edge */
+    inset 0 2px 2px rgba(255,255,255,.35),
+    inset 0 -4px 7px rgba(0,0,0,.45); }
+.link .ico img { position: absolute; inset: 5px; width: calc(100% - 10px); height: calc(100% - 10px); border-radius: 6px;
+  object-fit: cover; background: #fff; filter: saturate(1.05) brightness(.92); }
+.link .ico img.pad { object-fit: contain; padding: 4px; }
+/* the plastic: thick tinted rim + glossy top reflection + faint inner refraction line */
+.link .ico::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1;
+  background: linear-gradient(180deg, rgba(255,255,255,.20), rgba(255,255,255,.04) 55%, rgba(0,0,0,.18));
+  box-shadow: inset 0 0 0 5px rgba(255,255,255,.07), inset 0 0 0 6px rgba(0,0,0,.25); }
+.link .ico::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2;
+  background:
+    linear-gradient(155deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.14) 30%, transparent 31%),
+    radial-gradient(120% 60% at 50% 115%, color-mix(in srgb, var(--glow, #3987e5) 45%, transparent), transparent 70%); }
+.link:hover .ico { filter: brightness(1.12);
+  box-shadow: 0 0 0 3px #0b0c0e, 0 0 0 4px #5a606a, 0 3px 0 3px #07080a, 0 0 18px 4px color-mix(in srgb, var(--glow, #3987e5) 55%, transparent),
+    inset 0 0 0 1px rgba(255,255,255,.5), inset 0 2px 2px rgba(255,255,255,.4), inset 0 -4px 7px rgba(0,0,0,.35); }
+.link:active .ico { transform: translateY(3px);
+  box-shadow: 0 0 0 3px #0b0c0e, 0 0 0 4px #5a606a, 0 0 0 3px #07080a, 0 0 24px 6px color-mix(in srgb, var(--glow, #3987e5) 70%, transparent),
+    inset 0 0 0 1px rgba(255,255,255,.5), inset 0 3px 6px rgba(0,0,0,.4); }
+.link .t { font: 600 9.5px var(--mono); letter-spacing: .5px; text-transform: uppercase; color: #c9ced6; max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 0 rgba(0,0,0,.8); }
+.link .x { display: none; position: absolute; top: -2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; border: 0; z-index: 3;
   background: var(--crit); color: #fff; font-size: 13px; line-height: 20px; cursor: pointer; padding: 0; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
 .editing .link .x { display: block; }
 .editing .link { cursor: grab; animation: jiggle .3s infinite alternate; }
@@ -374,7 +406,7 @@ function renderLinks() {
     links.map((l, i) => [l, i]).filter(([l]) => (l.group || 'Links') === g).map(([l, i]) => {
       const src = l.icon || `/api/icon?u=${encodeURIComponent(l.url)}`;
       return `<a class="link" href="${esc(l.url)}" data-i="${i}" draggable="false" title="${esc(l.name)}">
-        <span class="ico" style="background:linear-gradient(145deg, ${hue(l.name)}, rgba(0,0,0,.35)), ${hue(l.name)}">${esc(l.name[0]?.toUpperCase())}<img src="${esc(src)}" alt="" onload="if(this.naturalWidth<96)this.classList.add('pad')" onerror="this.remove()"></span>
+        <span class="ico" style="--glow:${hue(l.name)}">${esc(l.name[0]?.toUpperCase())}<img src="${esc(src)}" alt="" onload="iconLoaded(this)" onerror="this.remove()"></span>
         <span class="t">${esc(l.name)}</span><button class="x" data-del="${i}" title="Remove">×</button></a>`;
     }).join('')}</div></div>`).join('') || '<div class="empty">No links yet. Click Edit to add some.</div>';
   const editing = $('#links-sec').classList.contains('editing');
@@ -382,6 +414,31 @@ function renderLinks() {
 }
 let linkCols = 0;
 new ResizeObserver(() => { const c = Math.floor(($('#links').clientWidth + 10) / 70); if (c !== linkCols) { linkCols = c; renderLinks(); } }).observe($('#links'));
+// backlight each key in its icon's own colour: the most saturated colour in a tiny copy of the icon
+const tintCache = {};
+function iconLoaded(img) {
+  if (img.naturalWidth < 96) img.classList.add('pad');
+  const key = img.src;
+  if (!(key in tintCache)) {
+    tintCache[key] = null;
+    try {
+      const c = document.createElement('canvas'); c.width = c.height = 16;
+      const x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(img, 0, 0, 16, 16);
+      const d = x.getImageData(0, 0, 16, 16).data; let best = null, bs = 0.18;
+      const bins = {};
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 200) continue;
+        const r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+        const sat = mx ? (mx - mn) / mx : 0;
+        if (sat < bs || mx < 60) continue;
+        const k = `${r >> 5},${g >> 5},${b >> 5}`; bins[k] = (bins[k] || 0) + sat;
+      }
+      for (const [k, v] of Object.entries(bins)) if (!best || v > best[1]) best = [k, v];
+      if (best) { const [r, g, b] = best[0].split(',').map(n => (+n << 5) + 16); tintCache[key] = `rgb(${r},${g},${b})`; }
+    } catch (e) { /* cross-origin icon: keep the fallback colour */ }
+  }
+  if (tintCache[key]) img.parentElement.style.setProperty('--glow', tintCache[key]);
+}
 async function saveLinks() { links = await post('/api/links', links); renderLinks(); }
 async function loadLinks() { links = await (await fetch('/api/links')).json(); renderLinks(); }
 
