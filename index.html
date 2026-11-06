@@ -211,15 +211,47 @@ td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow
 .loop .leg { color: var(--text-2); margin-top: 4px; }
 .loop .leg b { color: var(--text); }
 .loop .m { color: var(--muted); font-size: 11px; margin-top: 5px; }
-/* news */
-.newsbox { margin-top: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px 6px; }
-.ntabs { display: flex; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
-.ntab { background: none; border: 1px solid transparent; color: var(--muted); border-radius: 999px; padding: 2px 10px; cursor: pointer; font-size: 11.5px; }
-.ntab.on { color: var(--text); border-color: var(--line-2); background: var(--raised); }
-.nitem { display: block; padding: 7px 4px; border-top: 1px solid var(--line); font-size: 12.5px; line-height: 1.35; }
-.nitem:first-of-type { border-top: 0; }
-.nitem:hover .nt { color: #7fb4f0; }
-.nitem .nm { color: var(--muted); font-size: 10.5px; margin-top: 2px; }
+/* news: a wire-service teletype. Paper rolls up out of the machine; headlines type in. */
+.tty { border-radius: 12px; overflow: hidden; box-shadow: 0 14px 34px rgba(0,0,0,.5); }
+.paper { position: relative; height: 300px; overflow-y: auto; scrollbar-width: none; padding: 26px 34px 10px;
+  display: flex; flex-direction: column;   /* text sits at the print head; older lines rise */
+  background:
+    repeating-linear-gradient(0deg, rgba(90,70,30,.05) 0 1px, transparent 1px 21px),
+    radial-gradient(140% 90% at 50% 0%, #f3ecd6, #e6dcbd 70%, #d9cda8);
+  /* torn top edge */
+  clip-path: polygon(0 8px, 3% 2px, 6% 7px, 10% 1px, 14% 6px, 18% 2px, 23% 8px, 27% 3px, 32% 7px, 36% 1px, 41% 6px, 45% 2px, 50% 7px,
+    54% 3px, 59% 8px, 63% 2px, 68% 6px, 72% 1px, 77% 7px, 81% 3px, 86% 8px, 90% 2px, 95% 6px, 100% 2px, 100% 100%, 0 100%); }
+.paper::-webkit-scrollbar { display: none; }
+.roll { margin-top: auto; font: 13px/21px "Courier Prime", "Courier New", Courier, monospace; color: #26221b; text-transform: uppercase; letter-spacing: .3px;
+  text-shadow: 0 0 .6px rgba(30,25,15,.85), .4px 0 0 rgba(30,25,15,.18); }
+.roll .ln { display: block; color: inherit; padding: 0 2px; border-radius: 2px; white-space: pre-wrap; }
+.roll a.ln:hover { background: rgba(160,40,30,.08); color: #7a1d14; }
+.roll .tm { color: #6b5d3f; }
+.roll .src { color: #6b5d3f; font-size: 11px; }
+.roll .hdr { color: #8b1e16; letter-spacing: 1.2px; }
+.roll .cur { display: inline-block; width: .62em; height: 1em; margin-left: 1px; vertical-align: -2px; background: #26221b; animation: blinkc .7s steps(1) infinite; }
+@keyframes blinkc { 50% { opacity: 0; } }
+.machine { position: relative;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,.02) 0 1px, transparent 1px 4px), linear-gradient(180deg, #4b5233, #333923 60%, #262b1a);
+  border-top: 1px solid #6b7348; }
+.platen { height: 14px; margin: 0 10px; border-radius: 0 0 8px 8px;
+  background: linear-gradient(180deg, #0e0e0d, #2a2a27 45%, #121210); box-shadow: inset 0 -2px 3px rgba(255,255,255,.08), 0 2px 4px rgba(0,0,0,.6); }
+.deck { display: flex; align-items: center; gap: 14px; padding: 10px 14px 12px; }
+.plate { font: 800 12px var(--mono); letter-spacing: 3px; color: #e9e2c4; padding: 4px 10px; border-radius: 3px; flex: none;
+  background: #1d2014; border: 1px solid #5c6340; box-shadow: inset 0 1px 3px rgba(0,0,0,.8); line-height: 1.1; }
+.plate small { display: block; font: 600 8px var(--mono); letter-spacing: 1.5px; color: #a8a07e; margin-top: 2px; }
+.ntabs { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; }
+.ntab { font: 700 10.5px var(--mono); letter-spacing: 1.2px; text-transform: uppercase; color: #2b2b20; cursor: pointer;
+  padding: 6px 11px 5px; border-radius: 5px; border: 1px solid #14160d;
+  background: linear-gradient(180deg, #ece6cc, #c9c1a0); box-shadow: 0 3px 0 #14160d, inset 0 1px 0 rgba(255,255,255,.7);
+  transition: transform .06s, box-shadow .06s; }
+.ntab:hover { filter: brightness(1.05); }
+.ntab.on, .ntab:active { transform: translateY(3px); box-shadow: 0 0 0 #14160d, inset 0 2px 4px rgba(0,0,0,.35);
+  background: linear-gradient(180deg, #d8cfa9, #b9b08b); }
+.lamp { width: 14px; height: 14px; border-radius: 50%; flex: none; border: 2px solid #1b1d12;
+  background: radial-gradient(circle at 35% 35%, #7a2a22, #3a110d); }
+.lamp.on { background: radial-gradient(circle at 35% 35%, #ffb3a1, #e1341f 55%, #8a150a); box-shadow: 0 0 10px #ff3b22; animation: lampb .5s steps(1) infinite; }
+@keyframes lampb { 50% { filter: brightness(.6); } }
 #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--raised); border: 1px solid var(--line-2);
   padding: 9px 16px; border-radius: 8px; transition: transform .2s; z-index: 9; }
 #toast.show { transform: translateX(-50%); }
@@ -263,7 +295,6 @@ td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow
           <span style="color:var(--text-2);font-size:11px;width:100%">Drag icons to reorder or move them between groups.</span>
         </form>
       </div>
-      <div class="newsbox"><div class="ntabs" id="ntabs"></div><div id="news"><span class="tm" style="color:var(--muted);font-size:12px">loading news…</span></div></div>
     </section>
     <div>
       <section>
@@ -273,6 +304,20 @@ td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow
       <section style="margin-top:20px">
         <div class="sh"><h2>Other web pages on this PC</h2><div class="rule"></div></div>
         <div id="pages"></div>
+      </section>
+      <section style="margin-top:20px">
+        <div class="sh"><h2>Wire</h2><div class="rule"></div><span class="meta" id="news-meta"></span></div>
+        <div class="tty">
+          <div class="paper" id="paper"><div class="roll" id="news"></div></div>
+          <div class="machine">
+            <div class="platen"></div>
+            <div class="deck">
+              <div class="plate">WIRE SVC<small>MODEL 28 · TELETYPE</small></div>
+              <div class="ntabs" id="ntabs"></div>
+              <div class="lamp" id="lamp" title="Printing"></div>
+            </div>
+          </div>
+        </div>
       </section>
     </div>
   </div>
@@ -501,17 +546,67 @@ async function loadTicker() {
   if (location.hash === '#loops') $('#loops').classList.add('on');
 }
 
-// news
-let newsData = null, newsTab = 0;
-function renderNews() {
+// news: typed onto the teletype paper a character at a time
+const TTY_CPS = 38;                       // characters per second
+const ttyFast = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let newsData = null, newsTab = 0, ttyQueue = [], ttyBusy = false, ttyRun = 0;
+const printed = new Set();
+const hhmm = t => { const d = new Date(t * 1000); return String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0'); };
+function ttyScroll() { const p = $('#paper'); p.scrollTop = p.scrollHeight; }
+function ttyLine(item) {
+  // item: {hdr} for a channel header, or a headline {title, url, source, t}
+  const el = document.createElement(item.url ? 'a' : 'span');
+  el.className = 'ln' + (item.hdr ? ' hdr' : '');
+  if (item.url) { el.href = item.url; el.target = '_blank'; el.rel = 'noopener'; }
+  $('#news').append(el);
+  const parts = item.hdr ? [['', item.hdr]] :
+    [['tm', (item.t ? hhmm(item.t) : '----') + '  '], ['', item.title], ['src', '  //' + (item.source || 'WIRE')]];
+  return {el, parts};
+}
+async function ttyPump() {
+  if (ttyBusy) return; ttyBusy = true; const run = ttyRun;
+  $('#lamp').classList.add('on');
+  while (ttyQueue.length && run === ttyRun) {
+    const {el, parts} = ttyLine(ttyQueue.shift());
+    const cur = document.createElement('span'); cur.className = 'cur';
+    for (const [cls, text] of parts) {
+      const span = document.createElement('span'); if (cls) span.className = cls; el.append(span, cur);
+      if (ttyFast) { span.textContent = text; continue; }
+      for (let i = 0; i < text.length && run === ttyRun; i++) {
+        span.textContent += text[i];
+        if (i % 6 === 0) ttyScroll();
+        // uneven, mechanical rhythm: a little pause after spaces and punctuation
+        await new Promise(r => setTimeout(r, 1000 / TTY_CPS * (/[ ,.:]/.test(text[i]) ? 1.8 : 0.6 + Math.random() * 0.8)));
+      }
+    }
+    cur.remove(); ttyScroll();
+    if (!ttyFast) await new Promise(r => setTimeout(r, 380));   // carriage return
+  }
+  if (run !== ttyRun) return;   // a newer channel owns the printer now
+  $('#lamp').classList.remove('on');
+  ttyBusy = false;
+}
+function ttyChannel(fresh) {
+  // a new channel tears off the paper and starts a fresh sheet
   if (!newsData || !newsData.feeds) return;
   $('#ntabs').innerHTML = newsData.feeds.map((f, i) => `<button class="ntab${i === newsTab ? ' on' : ''}" data-tab="${i}">${esc(f.name)}</button>`).join('');
   const f = newsData.feeds[newsTab] || {items: []};
-  $('#news').innerHTML = f.items.length ? f.items.map(n => `<a class="nitem" href="${esc(n.url)}"><div class="nt">${esc(n.title)}</div>
-    <div class="nm">${esc(n.source)}${n.t ? ' · ' + ago(n.t) : ''}</div></a>`).join('') : `<div class="nm" style="padding:8px 4px">${esc(f.error || 'Nothing here right now.')}</div>`;
+  if (fresh) {
+    ttyRun++; ttyBusy = false; ttyQueue = []; printed.clear(); $('#news').innerHTML = '';
+    const now = new Date();
+    ttyQueue.push({hdr: `=== ${f.name} === ${now.toLocaleDateString(undefined, {day: '2-digit', month: 'short', year: 'numeric'}).toUpperCase()} ${hhmm(now / 1000)} ===`});
+  }
+  const fresh_items = f.items.filter(n => !printed.has(n.url));
+  fresh_items.forEach(n => printed.add(n.url));
+  if (!f.items.length) ttyQueue.push({hdr: (f.error || 'NO TRAFFIC ON THIS CHANNEL').toUpperCase()});
+  else if (!fresh && fresh_items.length) ttyQueue.push({hdr: '--- UPDATE ---'});
+  ttyQueue.push(...fresh_items);
+  $('#news-meta').textContent = `${f.items.length} headlines · ${newsData.t ? 'updated ' + ago(newsData.t) : ''}`;
+  ttyPump();
 }
-$('#ntabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { newsTab = +b.dataset.tab; renderNews(); } });
-async function loadNews() { try { newsData = await (await fetch('/api/news')).json(); renderNews(); } catch {} }
+$('#ntabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b && +b.dataset.tab !== newsTab) { newsTab = +b.dataset.tab; ttyChannel(true); } });
+let newsFirst = true;
+async function loadNews() { try { newsData = await (await fetch('/api/news')).json(); ttyChannel(newsFirst); newsFirst = false; } catch {} }
 
 loadTicker(); loadNews(); setInterval(loadTicker, 60000); setInterval(loadNews, 900000);
 loadStatus(); loadRepos(); loadLinks();
