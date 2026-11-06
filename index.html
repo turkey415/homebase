@@ -86,20 +86,24 @@ section { margin-bottom: 30px; }
               radial-gradient(closest-side at 85% 70%, rgba(213,81,129,.16), transparent),
               radial-gradient(closest-side at 40% 95%, rgba(25,158,112,.16), transparent); filter: blur(30px); }
 .dock > * { position: relative; z-index: 1; }
-.links { display: flex; flex-direction: column; gap: 14px; }
-.group h3 { margin: 0 0 8px 4px; font-size: 10.5px; color: var(--text-2); text-transform: uppercase; letter-spacing: 1.4px; opacity: .8; }
-.group .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 12px 6px; min-height: 40px; }
-.link { position: relative; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 6px 2px; border-radius: 14px; text-align: center; }
-.link .ico { width: 58px; height: 58px; border-radius: 16px; display: grid; place-items: center; font: 700 24px var(--mono); color: #fff;
+.links { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: 10px; grid-auto-flow: dense; }
+/* each group is a tile as wide as its icons, so short groups share a row */
+.group { grid-column: span var(--span, 1); background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.06);
+  border-radius: 14px; padding: 8px 6px 6px; min-width: 0; }
+.group h3 { margin: 0 0 4px 6px; font-size: 9.5px; color: var(--text-2); text-transform: uppercase; letter-spacing: 1.3px; opacity: .75;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.group .list { display: grid; grid-template-columns: repeat(var(--span, 1), minmax(0, 1fr)); gap: 6px 2px; min-height: 40px; }
+.link { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 4px 0; border-radius: 12px; text-align: center; min-width: 0; }
+.link .ico { width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; font: 700 19px var(--mono); color: #fff;
   position: relative; overflow: hidden; transition: transform .15s ease, box-shadow .15s ease;
   box-shadow: 0 6px 16px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.18); }
 .link .ico::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   background: linear-gradient(180deg, rgba(255,255,255,.16), transparent 45%); }
 .link .ico img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #fff; }
-.link .ico img.pad { object-fit: contain; padding: 9px; }
+.link .ico img.pad { object-fit: contain; padding: 7px; }
 .link:hover .ico { transform: translateY(-3px) scale(1.06); box-shadow: 0 12px 24px rgba(0,0,0,.45), 0 0 0 2px rgba(57,135,229,.55); }
-.link .t { font-size: 11.5px; color: var(--text); max-width: 82px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
-.link .x { display: none; position: absolute; top: 0; right: 8px; width: 20px; height: 20px; border-radius: 50%; border: 0; z-index: 2;
+.link .t { font-size: 10.5px; color: var(--text); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.link .x { display: none; position: absolute; top: -2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; border: 0; z-index: 2;
   background: var(--crit); color: #fff; font-size: 13px; line-height: 20px; cursor: pointer; padding: 0; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
 .editing .link .x { display: block; }
 .editing .link { cursor: grab; animation: jiggle .3s infinite alternate; }
@@ -362,7 +366,11 @@ let links = [];
 function renderLinks() {
   const groups = [...new Set(links.map(l => l.group || 'Links'))];
   $('#groups').innerHTML = groups.map(g => `<option value="${esc(g)}">`).join('');
-  $('#links').innerHTML = groups.map(g => `<div class="group" data-group="${esc(g)}"><h3>${esc(g)}</h3><div class="list">${
+  // columns that fit the dock; a group spans as many as it has icons (up to a full row)
+  const box = $('#links'), cols = Math.max(2, Math.floor((box.clientWidth + 10) / 70));
+  box.style.setProperty('--cols', cols);
+  const count = g => links.filter(l => (l.group || 'Links') === g).length;
+  box.innerHTML = groups.map(g => `<div class="group" data-group="${esc(g)}" style="--span:${Math.min(Math.max(count(g), 1), cols)}"><h3>${esc(g)}</h3><div class="list">${
     links.map((l, i) => [l, i]).filter(([l]) => (l.group || 'Links') === g).map(([l, i]) => {
       const src = l.icon || `/api/icon?u=${encodeURIComponent(l.url)}`;
       return `<a class="link" href="${esc(l.url)}" data-i="${i}" draggable="false" title="${esc(l.name)}">
@@ -372,6 +380,8 @@ function renderLinks() {
   const editing = $('#links-sec').classList.contains('editing');
   document.querySelectorAll('.link').forEach(el => el.draggable = editing);
 }
+let linkCols = 0;
+new ResizeObserver(() => { const c = Math.floor(($('#links').clientWidth + 10) / 70); if (c !== linkCols) { linkCols = c; renderLinks(); } }).observe($('#links'));
 async function saveLinks() { links = await post('/api/links', links); renderLinks(); }
 async function loadLinks() { links = await (await fetch('/api/links')).json(); renderLinks(); }
 
