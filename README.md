@@ -1,8 +1,12 @@
 # homebase
 
-A browser start page for your own machines: your apps (up or down), links as
-app icons, git repos, services, other local web pages, an XRP ticker, the best
-Star Citizen trade loop per system (from UEX), and news.
+A browser start page for your own machines: your apps (up or down, with
+restart/stop/log buttons), links as app icons, git repos, services, other local
+web pages, an XRP ticker, the best Star Citizen trade loop per system (from UEX),
+news, an emergency alert board, weather (NWS), PC health, public IP and LAN
+status, TV backlight controls (WLED + HyperHDR), updates waiting and held-back
+packages (dnf excludes, flatpak masks), Star Citizen server status and last
+session, and package tracking links. All clocks are 24-hour.
 
 Python 3 standard library only. Listens on `127.0.0.1:8600`.
 
@@ -38,6 +42,14 @@ Per machine, created from `defaults/` on first run:
 |---|---|---|
 | `~/.config/homebase/` | `%APPDATA%\homebase\` | `apps.json` (app cards), `links.json` (edited from the page), `settings.json` |
 
-Useful settings: `trade.ship_scu` / `trade.alert_min` (loop size and 🔥 threshold),
+Useful settings: `backlight.wled` (WLED address; blank hides the controls),
+`star_citizen.game_dir` / `star_citizen.csr_archive`, `lan_devices` (extra
+`{name, host, port, url}` to watch besides LAN apps), `hold_notes` (keyed by the
+exclude pattern or flatpak app id: `why`, `since`, optional
+`lift_when: {pkg, min}` for a "safe to lift" check). Weather uses `alerts.zip`.
+Updates and holds read the system dnf cache (`/var/cache/libdnf5`), so they're
+as fresh as the last update or `dnf makecache`.
+
+Also: `trade.ship_scu` / `trade.alert_min` (loop size and 🔥 threshold),
 `coins`, `news` (RSS feeds), `repo_roots`, `system_services` / `windows_services`.
 Missing settings fall back to `defaults/settings.json`.

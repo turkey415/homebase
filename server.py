@@ -24,7 +24,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import alerts
+import extras
 import feeds
+import system
 
 __version__ = "0.8.0"
 
@@ -479,6 +481,56 @@ def start_app(app):
                      stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, **extra)
 
 
+def port_pid(port):
+    """PID of the process listening on this local port (Linux), or None."""
+    for line in run(["ss", "-ltnpH", f"sport = :{port}"]).splitlines():
+        m = re.search(r"pid=(\d+)", line)
+        if m:
+            return int(m.group(1))
+    return None
+
+
+def app_action(app, action):
+    """Stop or restart an app that homebase starts with a command (not a service)."""
+    import signal
+    if WINDOWS or not app.get("start"):
+        raise ValueError("only apps with a start command")
+    host, port = url_target(app["url"])
+    if host not in ("127.0.0.1", "localhost"):
+        raise ValueError("not a local app")
+    pid = port_pid(port)
+    if pid:
+        os.kill(pid, signal.SIGTERM)
+        for _ in range(40):   # up to 8 s for the port to free up
+            if not tcp_up(host, port, 0.2):
+                break
+            time.sleep(0.2)
+        else:
+            os.kill(pid, signal.SIGKILL)
+            time.sleep(0.5)
+    if action == "restart":
+        start_app(app)
+    elif action != "stop":
+        raise ValueError("bad action")
+
+
+def logs(app_id=None, unit=None, lines=120):
+    if unit:
+        if unit not in user_units():
+            raise ValueError("unknown unit")
+        return run(["journalctl", "--user", "-u", unit, "-n", str(lines), "--no-pager", "-o", "short-iso"], timeout=10) or "(no log lines)"
+    app = next(a for a in load("apps.json") if a["id"] == app_id)
+    if app.get("service"):
+        return logs(unit=app["service"], lines=lines)
+    f = STATE / f"{app['id']}.log"
+    if not f.exists():
+        return "(no log yet: homebase only logs apps it started)"
+    with open(f, "rb") as fh:
+        fh.seek(0, 2)
+        fh.seek(max(0, fh.tell() - 100_000))
+        return "\n".join(fh.read().decode("utf-8", "replace").splitlines()[-lines:]) or "(log is empty)"
+
+
 def service_action(unit, action, user):
     if action not in ("start", "stop", "restart"):
         raise ValueError("bad action")
@@ -546,6 +598,29 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, alerts.board(load("settings.json")["alerts"]))
         if path == "/api/news":
             return self.send(200, feeds.news(load("settings.json")["news"]))
+        q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+        s = load("settings.json")
+        if path == "/api/health":
+            return self.send(200, system.health())
+        if path == "/api/network":
+            return self.send(200, {**system.network(), **system.lan(load("apps.json"), s.get("lan_devices", []))})
+        if path == "/api/updates":
+            return self.send(200, {"updates": system.updates(), "holds": system.holds(s.get("hold_notes", {}))})
+        if path == "/api/weather":
+            return self.send(200, extras.weather(alerts.where(s["alerts"])))
+        if path == "/api/sc":
+            return self.send(200, extras.star_citizen(s.get("star_citizen", {})))
+        if path == "/api/sclog":
+            return self.send(200, {"text": extras.game_log(s.get("star_citizen", {}))})
+        if path == "/api/packages":
+            return self.send(200, load("packages.json"))
+        if path == "/api/backlight":
+            return self.send(200, extras.backlight(s.get("backlight", {})))
+        if path == "/api/log":
+            try:
+                return self.send(200, {"text": logs(q.get("app", [None])[0], q.get("unit", [None])[0])})
+            except (StopIteration, ValueError):
+                return self.send(404, {"error": "unknown"})
         if path == "/api/icon":
             u = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("u", [""])[0]
             known = {l["url"] for l in load("links.json")} | {a["url"] for a in load("apps.json")}
@@ -590,12 +665,25 @@ class Handler(BaseHTTPRequestHandler):
                 app = next(a for a in load("apps.json") if a["id"] == data.get("id") and a.get("start"))
                 start_app(app)
                 return self.send(200, {"ok": True})
+            if path == "/api/app":
+                app = next(a for a in load("apps.json") if a["id"] == data.get("id"))
+                app_action(app, data.get("action"))
+                return self.send(200, {"ok": True})
+            if path == "/api/packages":
+                rows = extras.clean_packages(data)
+                save("packages.json", rows)
+                return self.send(200, rows)
+            if path == "/api/backlight":
+                cfg = load("settings.json").get("backlight", {})
+                if not cfg.get("wled"):
+                    raise ValueError("set backlight.wled in settings")
+                return self.send(200, extras.backlight_action(cfg, data.get("action"), data.get("value")))
             if path == "/api/service":
                 service_action(data.get("unit"), data.get("action"), bool(data.get("user", True)))
                 return self.send(200, {"ok": True})
         except StopIteration:
             return self.send(404, {"error": "unknown app"})
-        except (ValueError, KeyError, TypeError) as e:
+        except (ValueError, KeyError, TypeError, OSError) as e:
             return self.send(400, {"error": str(e)})
         self.send(404, {"error": "not found"})
 

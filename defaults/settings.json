@@ -59,5 +59,15 @@
     "zip": "",
     "state": "TX",
     "quake_km": 400
-  }
+  },
+  "backlight": {
+    "wled": "",
+    "service": "hyperhdr.service"
+  },
+  "star_citizen": {
+    "game_dir": "",
+    "csr_archive": ""
+  },
+  "lan_devices": [],
+  "hold_notes": {}
 }

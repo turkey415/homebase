@@ -292,6 +292,100 @@ td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow
   background: radial-gradient(circle at 35% 35%, #7a2a22, #3a110d); }
 .lamp.on { background: radial-gradient(circle at 35% 35%, #ffb3a1, #e1341f 55%, #8a150a); box-shadow: 0 0 10px #ff3b22; animation: lampb .5s steps(1) infinite; }
 @keyframes lampb { 50% { filter: brightness(.6); } }
+/* station row + lower row: plain instrument panels */
+.station { display: grid; grid-template-columns: 1.15fr 1fr 1fr 0.8fr; gap: 12px; margin-bottom: 22px; align-items: stretch; }
+.three { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 14px; margin-bottom: 30px; align-items: start; }
+@media (max-width: 1250px) { .station { grid-template-columns: 1fr 1fr; } .three { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 760px) { .station, .three { grid-template-columns: 1fr; } }
+.panel { background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: var(--r); padding: 11px 14px 12px; min-width: 0; }
+.ph { display: flex; align-items: center; gap: 8px; margin: 0 0 9px; font-size: 11px; text-transform: uppercase; letter-spacing: 1.3px; color: var(--text-2); }
+.ph .rule { flex: 1; height: 1px; background: var(--line); }
+.ph .meta { color: var(--muted); text-transform: none; letter-spacing: 0; font-size: 11px; }
+.ph a.meta:hover { color: var(--text); }
+.kv { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; padding: 2px 0; }
+.kv span:first-child { color: var(--muted); }
+.mut { color: var(--muted); }
+.ok-t { color: #7be07b; } .warn-t { color: var(--warn); } .crit-t { color: var(--s8); }
+/* weather */
+.wx-now { display: flex; align-items: center; gap: 14px; }
+.wx-now .deg { font-size: 38px; font-weight: 600; line-height: 1; }
+.wx-now .deg sup { font-size: 16px; color: var(--muted); }
+.wx-now .txt { font-size: 13px; } .wx-now .sub { color: var(--muted); font-size: 11.5px; }
+.wx-now img { width: 46px; height: 46px; border-radius: 8px; }
+.wx-hours { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; margin-top: 10px; align-items: end; height: 70px; }
+.wx-h { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; font-size: 9.5px; color: var(--muted); }
+.wx-h .b { width: 100%; max-width: 16px; border-radius: 3px 3px 0 0; background: linear-gradient(180deg, #f4a92a, rgba(244,169,42,.25)); }
+.wx-h .tp { color: var(--text-2); font-size: 10px; }
+.wx-h .pp { color: #6fb6ff; min-height: 12px; }
+.wx-days { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+.wx-d { background: var(--raised); border-radius: 7px; padding: 4px 7px; font-size: 11px; min-width: 0; }
+.wx-d b { display: block; font-size: 12.5px; } .wx-d span { color: var(--muted); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.radar { display: none; margin-top: 8px; } .radar.on { display: block; }
+.radar img { width: 100%; border-radius: 8px; display: block; }
+/* meters */
+.meter { margin: 5px 0 7px; }
+.meter .top { display: flex; justify-content: space-between; font-size: 12px; gap: 8px; }
+.meter .top span:last-child { color: var(--text-2); white-space: nowrap; }
+.meter .bar { height: 5px; background: var(--raised); border-radius: 3px; overflow: hidden; margin-top: 3px; }
+.meter .bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width .6s; }
+.meter .bar i.warn { background: var(--warn); } .meter .bar i.crit { background: var(--crit); }
+/* network */
+.ip { font-size: 17px; font-weight: 600; cursor: pointer; } .ip:hover { color: #7fb4f0; }
+.lan { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 4px 10px; margin-top: 6px; }
+.lan a, .lan span { display: flex; align-items: center; gap: 6px; font-size: 11.5px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lan .d { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--crit); }
+.lan .d.on { background: var(--good); box-shadow: 0 0 7px var(--good); }
+.lan em { font-style: normal; color: var(--muted); font-size: 10px; margin-left: auto; }
+/* backlight */
+.bl-state { font-size: 12px; color: var(--text-2); margin-bottom: 8px; }
+.bl-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.bl-btns .btn { padding: 8px 6px; font-size: 12px; text-align: center; }
+.bl-btns .btn.lit { border-color: var(--good); color: #9fe89f; background: rgba(12,163,12,.12); }
+.bri { width: 100%; margin-top: 10px; accent-color: #f4a92a; }
+/* updates / holds */
+.hold { border: 1px solid var(--line); border-left: 3px solid var(--c, var(--warn)); border-radius: 8px; padding: 7px 10px; margin-bottom: 7px; font-size: 12px; background: rgba(0,0,0,.15); }
+.hold.safe { --c: var(--good); } .hold.keep { --c: var(--muted); }
+.hold .h1 { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.hold .h1 b { font-size: 13px; } .hold .why { color: var(--text-2); margin-top: 3px; }
+.hold .vd { margin-top: 3px; color: var(--c); }
+.cmd { display: flex; align-items: center; gap: 6px; margin-top: 5px; }
+.cmd code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #0c0e10; border: 1px solid var(--line); border-radius: 5px; padding: 2px 7px; font-size: 11px; color: #c9ced6; }
+.cmd .btn { padding: 1px 8px; font-size: 11px; }
+.risk { border-radius: 8px; padding: 7px 10px; margin-bottom: 8px; font-size: 12px; border: 1px solid rgba(208,59,59,.5); background: rgba(208,59,59,.10); }
+.risk.held { border-color: rgba(12,163,12,.4); background: rgba(12,163,12,.07); }
+.upd-counts { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 9px; }
+.upd-counts .c { background: var(--raised); border-radius: 7px; padding: 3px 10px; font-size: 12px; }
+.upd-counts .c b { font-size: 15px; margin-right: 4px; }
+details.upd summary { cursor: pointer; color: var(--text-2); font-size: 12px; margin: 4px 0; }
+details.upd div { font-size: 11.5px; color: var(--text-2); padding: 1px 0 1px 12px; }
+/* star citizen */
+.rsi { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.rsi span { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; }
+.rsi .d { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+.rsi .d.operational { background: var(--good); box-shadow: 0 0 7px var(--good); }
+.rsi .d.major, .rsi .d.down { background: var(--crit); }
+.sc-acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
+.sess { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+/* packages */
+.pk-add { display: flex; gap: 6px; margin-bottom: 8px; }
+.pk-add input { min-width: 0; background: var(--panel); border: 1px solid var(--line-2); border-radius: 7px; padding: 5px 9px; outline: 0; font-size: 12px; }
+.pk-add input:focus { border-color: var(--accent); }
+.pk-add .num { flex: 1.4; } .pk-add .lbl { flex: 1; }
+.pk { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
+.pk:last-child { border-bottom: 0; }
+.pk.done { opacity: .45; }
+.pk .lb { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk .lb small { display: block; color: var(--muted); font-size: 10.5px; }
+.pk a.lb:hover b { color: #7fb4f0; }
+.pk input[type=checkbox] { accent-color: var(--good); }
+.pk .del { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 15px; padding: 0 4px; }
+.pk .del:hover { color: var(--s8); }
+/* log viewer */
+dialog#logdlg { width: min(1100px, 94vw); max-height: 86vh; background: #0c0e10; color: var(--text); border: 1px solid var(--line-2); border-radius: 12px; padding: 0; }
+dialog#logdlg::backdrop { background: rgba(0,0,0,.6); }
+#logdlg .lh { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+#logdlg .lh b { flex: 1; }
+#logdlg pre { margin: 0; padding: 12px 14px; max-height: calc(86vh - 56px); overflow: auto; font-size: 11.5px; line-height: 1.45; white-space: pre-wrap; word-break: break-all; color: #c9ced6; }
 #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--raised); border: 1px solid var(--line-2);
   padding: 9px 16px; border-radius: 8px; transition: transform .2s; z-index: 9; }
 #toast.show { transform: translateX(-50%); }
@@ -318,6 +412,13 @@ td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow
     <div class="tile"><div class="n" id="s-svc">–</div><div class="l">Services running</div></div>
     <div class="tile"><div class="n" id="s-repos">–</div><div class="l">Repos</div></div>
     <div class="tile"><div class="n" id="s-dirty">–</div><div class="l">Repos with changes</div></div>
+  </div>
+
+  <div class="station">
+    <div class="panel" id="wx"><div class="ph">Weather<span class="rule"></span><span class="meta" id="wx-meta"></span></div><div id="wx-body" class="mut">loading…</div></div>
+    <div class="panel"><div class="ph">PC health<span class="rule"></span><span class="meta" id="hl-meta"></span></div><div id="hl-body" class="mut">loading…</div></div>
+    <div class="panel"><div class="ph">Network<span class="rule"></span><a class="meta" href="http://127.0.0.1:8520">Perf-Deck ↗</a></div><div id="net-body" class="mut">loading…</div></div>
+    <div class="panel"><div class="ph">TV backlight<span class="rule"></span><a class="meta" id="bl-link" href="#">WLED ↗</a></div><div id="bl-body" class="mut">loading…</div></div>
   </div>
 
   <section class="eas" id="eas" data-l="0">
@@ -370,6 +471,14 @@ td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow
     </div>
   </div>
 
+  <div class="three">
+    <div class="panel"><div class="ph">Updates &amp; held packages<span class="rule"></span><span class="meta" id="up-meta"></span></div><div id="up-body" class="mut">checking…</div></div>
+    <div class="panel"><div class="ph">Star Citizen<span class="rule"></span><a class="meta" id="sc-status-link" href="https://status.robertsspaceindustries.com/">status ↗</a></div><div id="sc-body" class="mut">loading…</div></div>
+    <div class="panel"><div class="ph">Packages<span class="rule"></span><span class="meta" id="pk-meta"></span></div>
+      <form class="pk-add" id="pk-add"><input class="num" name="number" placeholder="Tracking number" required autocomplete="off"><input class="lbl" name="label" placeholder="What is it?" autocomplete="off"><button class="btn primary">Add</button></form>
+      <div id="pk-list"></div></div>
+  </div>
+
   <div class="two">
     <section>
       <div class="sh"><h2>Services</h2><div class="rule"></div><span class="meta" id="svc-meta"></span></div>
@@ -382,10 +491,14 @@ td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow
   </div>
 </div>
 <div id="toast"></div>
+<dialog id="logdlg"><div class="lh"><b id="log-title">Log</b><button class="btn" id="log-refresh">Refresh</button><button class="btn" id="log-close">Close</button></div><pre id="log-text"></pre></dialog>
 
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// every clock on the page is 24-hour
+const hm = d => d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+const hms = d => d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'});
 const COLORS = ['--s1','--s2','--s3','--s4','--s5','--s6','--s7','--s8'];
 const hue = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `var(${COLORS[h % COLORS.length]})`; };
 let searchURL = 'https://www.google.com/search?q=';
@@ -399,7 +512,7 @@ async function post(path, data) {
 // clock
 function tick() {
   const d = new Date();
-  $('#time').textContent = d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+  $('#time').textContent = hm(d);
   $('#date').textContent = d.toLocaleDateString([], {weekday: 'long', month: 'long', day: 'numeric'});
 }
 tick(); setInterval(tick, 5000);
@@ -419,7 +532,7 @@ async function loadStatus() {
   $('#host').textContent = `${s.host} · v${s.version}`;
   const up = s.apps.filter(a => a.up).length;
   $('#s-apps').innerHTML = `${up}<em> / ${s.apps.length}</em>`;
-  $('#apps-meta').textContent = `checked ${new Date().toLocaleTimeString()}`;
+  $('#apps-meta').textContent = `checked ${hms(new Date())}`;
   $('#apps').innerHTML = s.apps.map(a => {
     const unit = a.service || (a.proc && a.id);
     const svc = unit && s.services.find(x => x.unit === unit);
@@ -428,6 +541,8 @@ async function loadStatus() {
     if (svc) acts += svc.active === 'active'
       ? `<button class="btn" data-svc="${esc(svc.unit)}" data-act="restart">Restart</button><button class="btn danger" data-svc="${esc(svc.unit)}" data-act="stop">Stop</button>`
       : `<button class="btn" data-svc="${esc(svc.unit)}" data-act="start">Start service</button>`;
+    if (a.up && a.start && a.local && !svc) acts += `<button class="btn" data-app="${esc(a.id)}" data-act="restart">Restart</button><button class="btn danger" data-app="${esc(a.id)}" data-act="stop">Stop</button>`;
+    if (svc || (a.start && a.local)) acts += `<button class="btn" data-log-app="${esc(a.id)}" data-log-name="${esc(a.name)}">Log</button>`;
     if (!a.up && !a.start && !svc) acts += `<span class="tag">${a.local ? 'not running' : 'unreachable'}</span>`;
     return `<div class="app ${a.up ? 'up' : 'down'}">
       <div class="top"><span class="dot"></span>${a.up ? `<img class="aico" src="/api/icon?u=${encodeURIComponent(a.url)}" alt="" onerror="this.remove()">` : ''}<a class="name" href="${esc(a.url)}" title="${esc(a.name)}">${esc(a.name)}</a>${a.up ? `<span class="ms">${a.ms} ms</span>` : ''}${a.local ? '' : '<span class="tag">LAN</span>'}</div>
@@ -446,9 +561,10 @@ async function loadStatus() {
         : x.active === 'active'
         ? `<button class="btn" data-svc="${esc(x.unit)}" data-act="restart">Restart</button> <button class="btn danger" data-svc="${esc(x.unit)}" data-act="stop">Stop</button>`
         : `<button class="btn" data-svc="${esc(x.unit)}" data-act="start">Start</button>`;
+      const logb = x.user ? ` <button class="btn" data-log-unit="${esc(x.unit)}" data-log-name="${esc(x.unit)}">Log</button>` : '';
       return `<tr><td><b>${esc(x.unit.replace(/\.service$/, ''))}</b><br><span style="color:var(--muted);font-size:12px">${esc(x.desc)}</span></td>
         <td><span class="pill ${cls}"><span class="dot"></span>${esc(x.sub || x.active)}</span></td>
-        <td class="dim">${esc(x.enabled)}</td><td style="text-align:right;white-space:nowrap">${btn}</td></tr>`;
+        <td class="dim">${esc(x.enabled)}</td><td style="text-align:right;white-space:nowrap">${btn}${logb}</td></tr>`;
     }).join('')}</tbody></table>`;
 
   $('#pages').innerHTML = s.pages.length ? `<div class="apps">${s.pages.map(p => `
@@ -672,7 +788,7 @@ function easSummary(k, c) {
 function easLines(k, c) {
   const L = (lv, txt, url) => url ? `<a href="${esc(url)}" target="_blank" rel="noopener" style="--c:${['#39ff88','#4fb3ff','#ffe14a','#ff9a2e','#ff3b30'][lv]}"><span class="lv">${EAS_LV[lv]}</span>${esc(txt)}</a>`
     : `<div class="it"><span class="lv">${EAS_LV[lv]}</span>${esc(txt)}</div>`;
-  if (k === 'weather' || k === 'civil') return c.items.map(a => L(a.level, `${a.event} · ${a.area || ''}${a.ends ? ' · until ' + new Date(a.ends).toLocaleString([], {weekday: 'short', hour: 'numeric', minute: '2-digit'}) : ''}`, a.url));
+  if (k === 'weather' || k === 'civil') return c.items.map(a => L(a.level, `${a.event} · ${a.area || ''}${a.ends ? ' · until ' + new Date(a.ends).toLocaleString([], {weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}) : ''}`, a.url));
   if (k === 'terror') return c.items.length ? c.items.map(i => L(c.level, `${i.type}: ${i.summary}`, i.url)) : [L(0, 'No current NTAS bulletin or alert. There is no public wartime/DEFCON feed; this is the official public threat level.', 'https://www.dhs.gov/ntas')];
   if (k === 'quake') return [...c.near.map(q => L(q.mag >= 6 ? 4 : q.mag >= 5 ? 3 : q.mag >= 4 ? 2 : 1, `M${q.mag} · ${q.place} · ${q.km} km away · ${ago(q.t)}`, q.url)),
     ...c.big.map(q => L(1, `Worldwide M${q.mag} · ${q.place}${q.tsunami ? ' · tsunami flag' : ''}`, q.url))];
@@ -713,6 +829,197 @@ function renderEas() {
 $('#eas-ch').addEventListener('click', e => { const b = e.target.closest('.chn'); if (!b) return; easSel = easSel === b.dataset.k ? null : b.dataset.k; renderEas(); });
 async function loadEas() { try { easData = await (await fetch('/api/alerts')).json(); renderEas(); } catch {} }
 loadEas(); setInterval(loadEas, 120000);
+
+// ---------- station panels ----------
+const GB = n => (n / 1073741824).toFixed(n >= 1e12 ? 0 : 1) + ' GB';
+const tcls = (t, warn, crit) => t == null ? '' : t >= crit ? 'crit' : t >= warn ? 'warn' : '';
+const meter = (label, pct, right, cls = '') => `<div class="meter"><div class="top"><span>${label}</span><span>${right}</span></div>
+  <div class="bar"><i class="${cls}" style="width:${Math.max(0, Math.min(100, pct || 0))}%"></i></div></div>`;
+const dur = s => { s = Math.round(s); const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d ? `${d}d ${h}h` : h ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m`; };
+async function getJSON(u) { const r = await fetch(u); return r.json(); }
+function copy(text) { navigator.clipboard?.writeText(text).then(() => toast('Copied'), () => toast(text)); }
+
+// weather
+async function loadWeather() {
+  let w; try { w = await getJSON('/api/weather'); } catch { return; }
+  if (w.error && !w.now) { $('#wx-body').textContent = w.error; return; }
+  const n = w.now || {}, hours = w.hours || [];
+  const ic = hours[0]?.icon ? hours[0].icon.replace('size=small', 'size=medium') : '';
+  const tmax = Math.max(...hours.map(h => h.temp)), tmin = Math.min(...hours.map(h => h.temp));
+  $('#wx-meta').textContent = w.place || '';
+  $('#wx-body').className = '';
+  $('#wx-body').innerHTML = `<div class="wx-now">${ic ? `<img src="${esc(ic)}" alt="">` : ''}
+      <div class="deg">${n.temp ?? '–'}<sup>°F</sup></div>
+      <div><div class="txt">${esc(n.text || '')}</div><div class="sub">${n.feels != null ? `feels ${n.feels}° · ` : ''}${n.humidity ? n.humidity + '% hum · ' : ''}${n.wind != null ? `wind ${n.dir} ${n.wind}${n.gust ? '–' + n.gust : ''} mph` : ''}</div>
+        <div class="sub">${n.t ? `${esc(n.station)} reading at ${hm(new Date(n.t))}` : n.forecast_only ? 'from the forecast' : ''}</div></div></div>
+    <div class="wx-hours">${hours.map(h => `<div class="wx-h" title="${esc(h.text)}"><span class="pp">${h.pop >= 20 ? h.pop + '%' : ''}</span><span class="tp">${h.temp}°</span>
+      <span class="b" style="height:${8 + 30 * (h.temp - tmin) / Math.max(1, tmax - tmin)}px"></span><span>${String(new Date(h.t).getHours()).padStart(2, '0')}</span></div>`).join('')}</div>
+    <div class="wx-days">${(w.days || []).filter(d => d.day).slice(0, 3).map(d => `<div class="wx-d" title="${esc(d.text)}"><b>${esc(d.name.replace(/^This Afternoon$/, 'Today').replace(/ (Afternoon|Night)$/, ''))} ${d.temp}°</b><span>${d.pop ? d.pop + '% · ' : ''}${esc(d.text)}</span></div>`).join('')}</div>
+    <div class="sc-acts"><button class="btn" id="radar-btn">Radar ${esc(w.radar || '')}</button><a class="btn" href="${esc(w.radar_url)}" target="_blank" rel="noopener">Full radar ↗</a></div>
+    <div class="radar" id="radar"></div>`;
+  $('#radar-btn').onclick = () => { const r = $('#radar'); if (!r.innerHTML) r.innerHTML = `<a href="${esc(w.radar_url)}" target="_blank" rel="noopener"><img src="${esc(w.radar_gif)}?t=${Date.now()}" alt="radar loop"></a>`; r.classList.toggle('on'); };
+}
+
+// PC health
+async function loadHealth() {
+  let h; try { h = await getJSON('/api/health'); } catch { return; }
+  if (!h.supported) { $('#hl-body').textContent = 'Not available on this system.'; return; }
+  let out = meter(`CPU · ${h.cores} threads`, h.cpu, `${h.cpu ?? '–'}% · <span class="${tcls(h.cpu_temp, 80, 90)}-t">${h.cpu_temp ?? '–'}°C</span>`, tcls(h.cpu_temp, 80, 90));
+  for (const g of h.gpus || []) {
+    out += meter(`GPU · ${esc(g.name)}`, g.util, `${g.util ?? '–'}% · <span class="${tcls(g.temp, 78, 87)}-t">${g.temp ?? '–'}°C</span> · ${g.watts != null ? Math.round(g.watts) + ' W' : ''}`, tcls(g.temp, 78, 87));
+    out += meter('VRAM', 100 * g.mem_used / g.mem_total, `${(g.mem_used / 1024).toFixed(1)} / ${(g.mem_total / 1024).toFixed(0)} GB`);
+  }
+  out += meter('RAM', 100 * h.ram_used / h.ram_total, `${GB(h.ram_used)} / ${GB(h.ram_total)}`);
+  for (const d of h.disks || []) {
+    const used = 100 * (1 - d.free / d.total);
+    out += meter(`Disk ${esc(d.mount)}`, used, `${GB(d.free)} free`, used > 95 ? 'crit' : used > 85 ? 'warn' : '');
+  }
+  $('#hl-body').className = '';
+  $('#hl-body').innerHTML = out;
+  $('#hl-meta').textContent = `${h.nvme_temp != null ? 'NVMe ' + h.nvme_temp + '°C · ' : ''}up ${dur(h.uptime)}`;
+}
+
+// network + LAN
+async function loadNet() {
+  let n; try { n = await getJSON('/api/network'); } catch { return; }
+  const p = n.public || {}, ping = Object.entries(n.ping || {});
+  const devs = n.devices || [], ts = n.tailscale || {};
+  $('#net-body').className = '';
+  $('#net-body').innerHTML = `<div class="ip" id="pubip" title="Click to copy">${esc(p.ip || p.error || '–')}</div>
+    <div class="mut" style="font-size:11.5px">${esc([p.org?.replace(/^AS\d+\s*/, ''), p.city].filter(Boolean).join(' · '))}</div>
+    <div style="margin-top:6px">${ping.map(([k, v]) => `<div class="kv"><span>Ping ${esc(k)}</span><span class="${v == null ? 'crit-t' : v > 80 ? 'warn-t' : ''}">${v == null ? 'no reply' : v + ' ms'}</span></div>`).join('')}</div>
+    <div class="ph" style="margin:9px 0 2px">LAN<span class="rule"></span><span class="meta">${devs.filter(d => d.up).length}/${devs.length} up</span></div>
+    <div class="lan">${devs.map(d => `<a href="${esc(d.url || '#')}" title="${esc(d.host)}:${d.port}"><span class="d ${d.up ? 'on' : ''}"></span>${esc(d.name.replace('Probe Deck · ', ''))}<em>${d.up ? d.ms + 'ms' : 'down'}</em></a>`).join('')}</div>
+    <div class="ph" style="margin:9px 0 2px">Tailscale<span class="rule"></span><span class="meta">${ts.running ? ts.peers.filter(x => x.up).length + '/' + ts.peers.length + ' online' : 'off on this PC'}</span></div>
+    ${ts.running ? `<div class="lan">${ts.peers.map(x => `<span title="${esc(x.ip)} · ${esc(x.os || '')}"><span class="d ${x.up ? 'on' : ''}"></span>${esc(x.name)}</span>`).join('')}</div>` : ''}`;
+  $('#pubip').onclick = () => copy(p.ip || '');
+}
+
+// TV backlight
+let blBusy = false;
+function renderBacklight(b) {
+  if (!b.configured) { $('#bl-body').textContent = 'Set backlight.wled in settings.json'; return; }
+  $('#bl-link').href = `http://${b.host}`;
+  const lit = b.up && b.on;
+  $('#bl-body').className = '';
+  $('#bl-body').innerHTML = `<div class="bl-state">${!b.up ? '<span class="crit-t">WLED not answering</span>' : lit ? (b.live ? '<span class="ok-t">● following the screen</span>' : '● on, own effect') : '○ off'}
+      <br><span class="mut">screen sync ${b.sync ? 'running' : 'stopped'}</span></div>
+    <div class="bl-btns">
+      <button class="btn ${lit ? 'lit' : ''}" data-bl="${lit ? 'off' : 'on'}">${lit ? 'Lights off' : 'Lights on'}</button>
+      <button class="btn ${b.sync ? 'lit' : ''}" data-bl="${b.sync ? 'sync_off' : 'sync_on'}">${b.sync ? 'Pause sync' : 'Resume sync'}</button>
+    </div>
+    <input class="bri" type="range" min="1" max="255" value="${b.bri ?? 128}" id="bri" title="Brightness" ${b.up ? '' : 'disabled'}>
+    <div class="kv"><span>Brightness</span><span id="bri-v">${Math.round(100 * (b.bri ?? 0) / 255)}%</span></div>`;
+  $('#bri').oninput = e => $('#bri-v').textContent = Math.round(100 * e.target.value / 255) + '%';
+  $('#bri').onchange = e => blAction('bri', +e.target.value);
+}
+async function loadBacklight() { if (blBusy) return; try { renderBacklight(await getJSON('/api/backlight')); } catch {} }
+async function blAction(action, value) {
+  blBusy = true; document.querySelectorAll('[data-bl]').forEach(b => b.disabled = true);
+  try { renderBacklight(await post('/api/backlight', {action, value})); }
+  catch (e) { toast('Backlight: ' + e.message); }
+  blBusy = false;
+}
+$('#bl-body').addEventListener('click', e => { const b = e.target.closest('[data-bl]'); if (b) blAction(b.dataset.bl); });
+
+// updates + holds
+async function loadUpdates() {
+  let d; try { d = await getJSON('/api/updates'); } catch { return; }
+  const u = d.updates || {}, h = d.holds || {};
+  if (!u.supported) { $('#up-body').textContent = 'Not available on this system.'; return; }
+  const fpWaiting = (u.flatpaks || []).filter(f => !f.held), fw = (u.firmware || {}).items || [];
+  let out = `<div class="upd-counts"><span class="c"><b>${(u.rpms || []).length}</b>system</span><span class="c"><b>${fpWaiting.length}</b>flatpak</span><span class="c"><b>${fw.length}</b>firmware</span></div>`;
+  for (const r of u.risky || []) out += r.held
+    ? `<div class="risk held">🛡 <b>${esc(r.name)}</b> ${esc(r.installed)} is hand-installed; ${esc(r.repo)} has older ${esc(r.repo_version)}. Protected by a hold.</div>`
+    : `<div class="risk">⚠ <b>${esc(r.name)}</b> ${esc(r.installed)} is hand-installed, but <b>${esc(r.repo)}</b> ships older ${esc(r.repo_version)}. The next system update may swap it out. Add a hold before updating:
+        <div class="cmd"><code>sudo dnf config-manager setopt "${esc(r.repo)}.excludepkgs=${esc(r.name)}*"</code><button class="btn" data-copy="sudo dnf config-manager setopt &quot;${esc(r.repo)}.excludepkgs=${esc(r.name)}*&quot;">Copy</button></div></div>`;
+  const items = h.items || [];
+  out += `<div class="ph" style="margin:10px 0 6px">Held back<span class="rule"></span><span class="meta">${items.length}</span></div>`;
+  out += items.map(x => `<div class="hold ${x.safe === true ? 'safe' : x.safe === false ? 'keep' : ''}">
+      <div class="h1"><b>${esc(x.pkg || x.what)}</b><span class="tag">${esc(x.kind)}</span><span class="mut">${esc(x.installed || '')}${x.available && x.available !== x.installed ? ' · repo ' + esc(x.available) : ''}</span>${x.since ? `<span class="mut" style="margin-left:auto">since ${esc(x.since)}</span>` : ''}</div>
+      ${x.why ? `<div class="why">${esc(x.why)}</div>` : ''}
+      <div class="vd">${x.safe === true ? '✓ ' : x.safe === false ? '■ ' : '? '}${esc(x.verdict)}</div>
+      <div class="cmd"><code title="${esc(x.undo)}">${esc(x.undo)}</code><button class="btn" data-copy="${esc(x.undo)}">Copy undo</button></div></div>`).join('') || '<div class="mut">Nothing held back.</div>';
+  if ((u.rpms || []).length || fpWaiting.length || fw.length) out += `<details class="upd"><summary>Show what's waiting</summary>${
+    [...u.rpms.map(r => `<div>${esc(r.name)} → ${esc(r.version)} <span class="mut">${esc(r.repo)}</span></div>`),
+     ...fpWaiting.map(f => `<div>${esc(f.name)} ${esc(f.version)} <span class="mut">flatpak</span></div>`),
+     ...fw.map(f => `<div>${esc(f.name)} ${esc(f.version || '')} <span class="mut">firmware</span></div>`)].join('')}</details>`;
+  $('#up-body').className = '';
+  $('#up-body').innerHTML = out;
+  $('#up-meta').textContent = u.cache_t ? `repo data ${ago(u.cache_t)}` : '';
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (b) copy(b.dataset.copy); });
+
+// Star Citizen
+async function loadSC() {
+  let d; try { d = await getJSON('/api/sc'); } catch { return; }
+  const st = d.status || {}, live = (d.builds || {}).LIVE, s = d.session;
+  let out = `<div class="rsi">${(st.systems || []).map(x => `<span><span class="d ${esc(x.status)}"></span>${esc(x.name)}</span>`).join('') || `<span class="mut">${esc(st.error || 'status unknown')}</span>`}</div>`;
+  for (const [br, b] of Object.entries(d.builds || {})) out += `<div class="kv"><span>${esc(br)}</span><span>${esc(b.version)} · ${esc((b.branch || '').replace('sc-alpha-', 'Alpha '))}</span></div>`;
+  if (live?.date) out += `<div class="kv"><span>Built</span><span>${esc(live.date)}</span></div>`;
+  if (live?.log_t) out += `<div class="kv"><span>Last played</span><span>${ago(live.log_t)}</span></div>`;
+  if (s) {
+    const t = new Date(s.start);
+    out += `<div class="sess"><div class="kv"><span>Last session</span><span>${t.toLocaleDateString([], {month: 'short', day: 'numeric'})} ${hm(t)} · ${dur(s.dur)}</span></div>
+      <div class="kv"><span>Where</span><span>${esc(s.systems.join(', ') || '–')} · ${s.places} places</span></div>
+      <div class="kv"><span>Quantum jumps · deaths</span><span>${s.qt} · ${s.deaths}</span></div>
+      <div class="kv"><span>Spent</span><span>${aU(s.spend)} aUEC${s.haul_scu ? ` · hauled ${s.haul_scu} SCU` : ''}</span></div>
+      ${s.crash ? '<div class="kv"><span></span><span class="crit-t">ended in a crash</span></div>' : ''}</div>`;
+  }
+  out += `<div class="sc-acts"><a class="btn" href="${esc(d.patch_notes)}" target="_blank" rel="noopener">Patch notes ↗</a><a class="btn" href="http://127.0.0.1:7878">CSR stats</a><button class="btn" id="sclog-btn">Game.log</button></div>`;
+  $('#sc-body').className = '';
+  $('#sc-body').innerHTML = out;
+  $('#sclog-btn').onclick = () => openLog('Star Citizen · Game.log (last 150 lines)', '/api/sclog');
+}
+
+// packages
+let pkgs = [];
+function renderPkgs() {
+  const list = [...pkgs].sort((a, b) => a.delivered - b.delivered || b.added - a.added);
+  $('#pk-meta').textContent = `${pkgs.filter(p => !p.delivered).length} on the way`;
+  $('#pk-list').innerHTML = list.map(p => `<div class="pk ${p.delivered ? 'done' : ''}">
+      <input type="checkbox" title="Delivered" data-pk-done="${esc(p.number)}" ${p.delivered ? 'checked' : ''}>
+      <a class="lb" href="${esc(p.url)}" target="_blank" rel="noopener"><b>${esc(p.label || p.number)}</b><small>${esc(p.number)}</small></a>
+      <span class="tag">${esc(p.carrier)}</span><button class="del" data-pk-del="${esc(p.number)}" title="Remove">×</button></div>`).join('')
+    || '<div class="mut" style="font-size:12px">Paste a tracking number. The carrier is detected and the number links to its tracking page.</div>';
+}
+async function savePkgs() { try { pkgs = await post('/api/packages', pkgs); } catch (e) { toast('Failed: ' + e.message); } renderPkgs(); }
+async function loadPkgs() { try { pkgs = await getJSON('/api/packages'); renderPkgs(); } catch {} }
+$('#pk-add').onsubmit = e => {
+  e.preventDefault(); const f = new FormData(e.target), num = f.get('number').replace(/\s+/g, '').toUpperCase();
+  if (pkgs.some(p => p.number === num)) return toast('Already tracking that one');
+  pkgs.push({number: num, label: f.get('label').trim(), added: Date.now() / 1000});
+  e.target.reset(); savePkgs();
+};
+$('#pk-list').addEventListener('click', e => {
+  const d = e.target.closest('[data-pk-del]'), c = e.target.closest('[data-pk-done]');
+  if (d) { pkgs = pkgs.filter(p => p.number !== d.dataset.pkDel); savePkgs(); }
+  if (c) { const p = pkgs.find(p => p.number === c.dataset.pkDone); if (p) { p.delivered = c.checked; savePkgs(); } }
+});
+
+// app stop/restart + log viewer
+let logSrc = null;
+async function openLog(title, url) {
+  logSrc = url; $('#log-title').textContent = title; $('#log-text').textContent = 'loading…';
+  if (!$('#logdlg').open) $('#logdlg').showModal();
+  try { const j = await getJSON(url); $('#log-text').textContent = j.text ?? j.error ?? ''; } catch (e) { $('#log-text').textContent = String(e); }
+  const pre = $('#log-text'); pre.scrollTop = pre.scrollHeight;
+}
+$('#log-close').onclick = () => $('#logdlg').close();
+$('#log-refresh').onclick = () => openLog($('#log-title').textContent, logSrc);
+document.addEventListener('click', async e => {
+  const lg = e.target.closest('[data-log-app],[data-log-unit]');
+  if (lg) return openLog(`${lg.dataset.logName} · log`, lg.dataset.logApp ? `/api/log?app=${encodeURIComponent(lg.dataset.logApp)}` : `/api/log?unit=${encodeURIComponent(lg.dataset.logUnit)}`);
+  const b = e.target.closest('button[data-app]'); if (!b) return;
+  b.disabled = true;
+  try { await post('/api/app', {id: b.dataset.app, action: b.dataset.act}); toast(b.dataset.act === 'restart' ? 'Restarting… give it a few seconds' : 'Stopped'); }
+  catch (err) { toast('Failed: ' + err.message); }
+  setTimeout(loadStatus, b.dataset.act === 'restart' ? 3000 : 800);
+});
+
+loadWeather(); loadHealth(); loadNet(); loadBacklight(); loadUpdates(); loadSC(); loadPkgs();
+setInterval(loadWeather, 600000); setInterval(loadHealth, 5000); setInterval(loadNet, 30000);
+setInterval(loadBacklight, 15000); setInterval(loadUpdates, 600000); setInterval(loadSC, 300000);
 
 let newsFirst = true;
 async function loadNews() { try { newsData = await (await fetch('/api/news')).json(); ttyChannel(newsFirst); newsFirst = false; } catch {} }
