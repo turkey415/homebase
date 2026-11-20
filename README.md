@@ -8,6 +8,12 @@ status, TV backlight controls (WLED + HyperHDR), updates waiting and held-back
 packages (dnf excludes, flatpak masks), Star Citizen server status and last
 session, and package tracking links. All clocks are 24-hour.
 
+The emergency board has a **World Watch** tile that opens `/alerts`: one list from
+USGS + EMSC + GDACS quakes (merged), GDACS disasters, tsunami.gov, USGS volcanoes,
+ERCOT, FAA airport status, CISA KEV and advisories, WHO outbreaks, State Dept travel
+advisories, CPSC / FDA / NHTSA recalls, IODA internet outages and service status pages,
+filtered against your watch places (`watch` in settings). No API keys.
+
 Python 3 standard library only. Listens on `127.0.0.1:8600`.
 
 ## Linux (Nobara/Fedora)

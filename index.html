@@ -232,7 +232,7 @@ td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow
 .eas-ch { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
 .chn { --c: #2d4a39; all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 3px; padding: 7px 9px; border-radius: 6px;
   background: #0b110d; border: 1px solid #17231c; }
-.chn:hover { border-color: #2a3d31; } .chn.sel { border-color: var(--c); }
+.chn:hover { border-color: #2a3d31; } .chn.watch { border-style: dashed; border-color: #2a3d31; } .chn.watch:hover { border-color: var(--c); } .chn.sel { border-color: var(--c); }
 .chn[data-l="0"] { --c: #39ff88; } .chn[data-l="1"] { --c: #4fb3ff; } .chn[data-l="2"] { --c: #ffe14a; } .chn[data-l="3"] { --c: #ff9a2e; } .chn[data-l="4"] { --c: #ff3b30; }
 .chn .h { display: flex; align-items: center; gap: 6px; font-size: 10px; letter-spacing: 2px; color: #7d9a89; }
 .chn .h b { width: 7px; height: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 7px var(--c); flex: none; }
@@ -804,7 +804,7 @@ function renderEas() {
   $('#eas-bar').innerHTML = [0, 1, 2, 3, 4].map(i => `<i class="${i <= d.level_n ? 'on' : ''}"></i>`).join('');
   $('#eas-where').textContent = d.where ? `watching ${d.where.place} ${d.where.zip}` : `watching all of ${d.state || '?'} · set a zip`;
   $('#eas-ch').innerHTML = Object.entries(d.channels).map(([k, c]) => `<button class="chn${easSel === k ? ' sel' : ''}" data-k="${k}" data-l="${c.level}">
-    <span class="h"><b></b>${EAS_NAMES[k] || k.toUpperCase()}</span><span class="s">${esc(easSummary(k, c))}</span></button>`).join('');
+    <span class="h"><b></b>${EAS_NAMES[k] || k.toUpperCase()}</span><span class="s">${esc(easSummary(k, c))}</span></button>`).join('') + watchTile();
   // the tape scrolls every active item, worst first
   const tape = [];
   for (const [k, c] of Object.entries(d.channels)) {
@@ -827,6 +827,17 @@ function renderEas() {
   document.title = d.level_n >= 4 ? '⚠ WARNING · homebase' : 'homebase';
 }
 $('#eas-ch').addEventListener('click', e => { const b = e.target.closest('.chn'); if (!b) return; easSel = easSel === b.dataset.k ? null : b.dataset.k; renderEas(); });
+// world watch: one tile here, the full list on /alerts
+let watchData = null;
+function watchTile() {
+  const w = watchData;
+  const sum = !w ? 'LOADING…' : w.error ? 'NO DATA' : `${w.local} LOCAL · ${w.items.length}`;
+  const top = w && w.items && w.items.find(i => i.eff === w.level_n && i.eff > 0);
+  return `<a class="chn watch" href="/alerts" data-l="${w ? w.level_n : 0}" title="${esc(top ? top.title : 'Open the full alert list')}">
+    <span class="h"><b></b>WORLD WATCH</span><span class="s">${esc(sum)}</span></a>`;
+}
+async function loadWatch() { try { watchData = await (await fetch('/api/watch')).json(); renderEas(); } catch {} }
+loadWatch(); setInterval(loadWatch, 120000);
 async function loadEas() { try { easData = await (await fetch('/api/alerts')).json(); renderEas(); } catch {} }
 loadEas(); setInterval(loadEas, 120000);
 

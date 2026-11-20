@@ -27,8 +27,9 @@ import alerts
 import extras
 import feeds
 import system
+import watch
 
-__version__ = "0.9.0"
+__version__ = "0.10.0"
 
 HERE = Path(__file__).resolve().parent
 WINDOWS = os.name == "nt"
@@ -596,6 +597,10 @@ class Handler(BaseHTTPRequestHandler):
                                    "trade": s["trade"]})
         if path == "/api/alerts":
             return self.send(200, alerts.board(load("settings.json")["alerts"]))
+        if path == "/alerts":
+            return self.send(200, (HERE / "alerts.html").read_bytes(), "text/html; charset=utf-8")
+        if path == "/api/watch":
+            return self.send(200, watch.watch(load("settings.json")))
         if path == "/api/news":
             return self.send(200, feeds.news(load("settings.json")["news"]))
         q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)

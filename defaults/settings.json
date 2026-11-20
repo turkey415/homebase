@@ -60,6 +60,21 @@
     "state": "TX",
     "quake_km": 400
   },
+  "watch": {
+    "places": [],
+    "airports": ["SAT", "AUS", "IAH", "HOU"],
+    "countries": [],
+    "keywords": ["Cisco", "GL.iNet", "Mozilla", "Firefox", "Linux Kernel", "NVIDIA", "Tailscale", "Microsoft Windows",
+                 "Google Chromium", "Ubiquiti", "OpenSSH", "Android", "Steam"],
+    "vehicles": [],
+    "status_pages": [
+      {"name": "GitHub", "url": "https://www.githubstatus.com"},
+      {"name": "Cloudflare", "url": "https://www.cloudflarestatus.com"},
+      {"name": "Discord", "url": "https://discordstatus.com"},
+      {"name": "Claude", "url": "https://status.claude.com"}
+    ],
+    "quake_global_min": 5.5
+  },
   "backlight": {
     "wled": "",
     "service": "hyperhdr.service"

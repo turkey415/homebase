@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World Watch · homebase</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%23070a08'/><circle cx='12' cy='12' r='6.5' fill='none' stroke='%2339ff88' stroke-width='2'/><circle cx='12' cy='12' r='2' fill='%2339ff88'/></svg>">
+<style>
+:root {
+  --bg: #111110; --panel: #1b1b1a; --panel-2: #222221; --raised: #2b2b29;
+  --line: rgba(255,255,255,.08); --line-2: rgba(255,255,255,.14);
+  --text: #f0efec; --text-2: #c3c2b7; --muted: #898781; --accent: #3987e5; --r: 10px;
+  --l0: #39ff88; --l1: #4fb3ff; --l2: #ffe14a; --l3: #ff9a2e; --l4: #ff3b30;
+  --mono: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 var(--mono); }
+body { background: radial-gradient(1200px 500px at 15% -10%, rgba(57,255,136,.06), transparent 60%), var(--bg); min-height: 100vh; }
+a { color: inherit; text-decoration: none; }
+button, input, select { font: inherit; color: inherit; }
+.wrap { max-width: 1400px; margin: 0 auto; padding: 22px 28px 60px; }
+@media (max-width: 700px) { .wrap { padding: 16px 16px 40px; } }
+
+/* header: the same digital status display as the board on homebase */
+.head { --lc: var(--l0); position: relative; display: grid; grid-template-columns: auto 1fr auto; gap: 14px 22px; align-items: center;
+  padding: 14px 18px; border-radius: 12px; overflow: hidden; margin-bottom: 14px;
+  background: radial-gradient(120% 140% at 0% 0%, rgba(57,255,136,.05), transparent 60%), #070a08;
+  border: 1px solid #1d2a22; box-shadow: inset 0 0 40px rgba(0,0,0,.85), 0 10px 26px rgba(0,0,0,.45); }
+.head::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.28) 0 1px, transparent 1px 3px); }
+.head[data-l="1"] { --lc: var(--l1); } .head[data-l="2"] { --lc: var(--l2); } .head[data-l="3"] { --lc: var(--l3); } .head[data-l="4"] { --lc: var(--l4); }
+.back { color: #6f8b7b; font-size: 12px; letter-spacing: 1px; } .back:hover { color: #fff; }
+.ttl { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ttl h1 { margin: 0; font-size: 13px; letter-spacing: 4px; color: #7d9a89; font-weight: 600; }
+.ttl .v { font: 800 30px/1 var(--mono); letter-spacing: 4px; color: var(--lc); text-shadow: 0 0 8px var(--lc), 0 0 22px color-mix(in srgb, var(--lc) 50%, transparent); }
+.ttl .w { font-size: 11px; color: #6f8b7b; letter-spacing: 1px; text-transform: uppercase; }
+.hr { text-align: right; font-size: 11px; color: #6f8b7b; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.btn { background: var(--raised); border: 1px solid var(--line-2); border-radius: 7px; padding: 4px 11px; cursor: pointer; font-size: 12px; white-space: nowrap; }
+.btn:hover { border-color: var(--accent); } .btn:disabled { opacity: .5; cursor: wait; }
+@media (max-width: 700px) { .head { grid-template-columns: 1fr; } .hr { align-items: flex-start; text-align: left; } }
+
+.status { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.st { --c: var(--l0); display: flex; align-items: center; gap: 7px; padding: 5px 10px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font-size: 12px; }
+.st b { width: 7px; height: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 6px var(--c); flex: none; }
+.st span { color: var(--muted); }
+.st:hover { border-color: var(--line-2); }
+
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.chip { --c: var(--l0); display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 7px; cursor: pointer;
+  background: var(--panel); border: 1px solid var(--line); font-size: 12px; color: var(--text-2); }
+.chip b { width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex: none; }
+.chip em { font-style: normal; color: var(--muted); }
+.chip.on { border-color: var(--c); color: var(--text); background: color-mix(in srgb, var(--c) 10%, var(--panel)); }
+.chip.all { --c: var(--accent); }
+.bar .sp { flex: 1; }
+.bar input[type=search] { background: var(--panel); border: 1px solid var(--line-2); border-radius: 7px; padding: 4px 10px; min-width: 200px; outline: 0; }
+.bar input[type=search]:focus { border-color: var(--accent); }
+.bar label { margin-right: 14px; font-size: 12px; color: var(--text-2); display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.bar select { background: var(--panel); border: 1px solid var(--line-2); border-radius: 7px; padding: 3px 6px; font-size: 12px; }
+@media (max-width: 700px) { .bar input[type=search] { min-width: 0; flex: 1 1 100%; } }
+
+.list { display: flex; flex-direction: column; gap: 6px; }
+.it { --c: var(--l1); display: grid; grid-template-columns: 92px 1fr auto; gap: 4px 14px; padding: 9px 12px; border-radius: 8px;
+  background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-left: 3px solid var(--c); }
+.it[data-l="0"] { --c: var(--l0); } .it[data-l="2"] { --c: var(--l2); } .it[data-l="3"] { --c: var(--l3); } .it[data-l="4"] { --c: var(--l4); }
+.it.far { opacity: .78; }
+.it .lv { font-size: 11px; letter-spacing: 1.5px; color: var(--c); text-shadow: 0 0 6px color-mix(in srgb, var(--c) 50%, transparent); }
+.it .lv small { display: block; color: var(--muted); letter-spacing: 1px; text-shadow: none; text-transform: uppercase; margin-top: 2px; }
+.it .tt { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.it .tt a:hover { color: #fff; text-decoration: underline; }
+.it .dt { grid-column: 2; color: var(--text-2); font-size: 12px; overflow-wrap: anywhere; }
+.it .mt { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); font-size: 11px; }
+.it .mt .loc { color: var(--l2); }
+.it .ag { color: var(--muted); font-size: 11px; text-align: right; white-space: nowrap; }
+@media (max-width: 700px) { .it { grid-template-columns: 1fr auto; } .it .lv { grid-column: 1 / -1; } .it .dt, .it .mt { grid-column: 1 / -1; } }
+.empty { padding: 30px; text-align: center; color: var(--muted); border: 1px dashed var(--line-2); border-radius: var(--r); }
+
+.sh { display: flex; align-items: center; gap: 12px; margin: 30px 0 12px; }
+.sh h2 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: 1.4px; color: var(--text-2); }
+.sh .rule { flex: 1; height: 1px; background: var(--line); }
+.srcs { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
+.src { display: flex; gap: 10px; align-items: baseline; padding: 7px 11px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; font-size: 12px; }
+.src b { width: 7px; height: 7px; border-radius: 50%; background: var(--l0); flex: none; align-self: center; }
+.src.bad b { background: var(--l4); } .src .n { margin-left: auto; color: var(--muted); white-space: nowrap; }
+.src .e { display: block; color: var(--l3); font-size: 11px; overflow-wrap: anywhere; }
+.src a:hover { text-decoration: underline; }
+.note { color: var(--muted); font-size: 12px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head" id="head" data-l="0">
+    <a class="back" href="/">◂ HOMEBASE</a>
+    <div class="ttl"><h1>WORLD WATCH</h1><div class="v" id="lvl">----</div><div class="w" id="where">acquiring…</div></div>
+    <div class="hr"><span id="upd">–</span><button class="btn" id="refresh">Refresh</button></div>
+  </div>
+
+  <div class="status" id="status"></div>
+
+  <div class="bar" id="cats"></div>
+  <div class="bar">
+    <label><input type="checkbox" id="localonly"> Only things near or relevant to me</label>
+    <label>At least <select id="minlvl"><option value="0">any level</option><option value="1">INFO</option><option value="2">ADVISORY</option><option value="3">WATCH</option><option value="4">WARNING</option></select></label>
+    <span class="sp"></span>
+    <input type="search" id="q" placeholder="Filter…" autocomplete="off">
+  </div>
+  <div class="list" id="list"><div class="empty">Loading every feed…</div></div>
+
+  <div class="sh"><h2>Sources</h2><div class="rule"></div></div>
+  <div class="srcs" id="srcs"></div>
+  <p class="note">Tier 1 = official alerts, tier 2 = aggregators. Items outside your watch places only colour the tile BLUE
+    (the worst events anywhere: YELLOW). Watch places, airports, countries, CVE keywords, vehicles and status pages are in
+    <code>settings.json</code> under <code>watch</code>.</p>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const LV = ['CLEAR', 'INFO', 'ADVISORY', 'WATCH', 'WARNING'];
+const CAT = {weather: 'Weather', civil: 'Civil', security: 'Security', quake: 'Quakes', storm: 'Storms', flood: 'Floods', tsunami: 'Tsunami',
+  volcano: 'Volcanoes', fire: 'Fires', drought: 'Drought', disaster: 'Disasters', space: 'Space wx', grid: 'Grid', air: 'Air travel',
+  cyber: 'Cyber', health: 'Health', travel: 'Travel', recall: 'Recalls', internet: 'Internet', service: 'Services'};
+const SRC = {nws: 'NWS', ntas: 'DHS NTAS', nhc: 'NHC', swpc: 'NOAA SWPC', fema: 'FEMA', usgs: 'USGS', emsc: 'EMSC', gdacs: 'GDACS',
+  tsunami: 'tsunami.gov', 'usgs-volcano': 'USGS volcano', ercot: 'ERCOT', faa: 'FAA', 'cisa-kev': 'CISA KEV', cisa: 'CISA', who: 'WHO',
+  'state-dept': 'State Dept', cpsc: 'CPSC', fda: 'FDA', nhtsa: 'NHTSA', ioda: 'IODA', status: 'Statuspage'};
+const hm = d => d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+const when = t => { const d = new Date(t * 1000); return d.toDateString() === new Date().toDateString() ? hm(d)
+  : d.toLocaleString([], {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}); };
+function ago(t) { const s = Date.now() / 1000 - t; if (s < 0) return 'soon';
+  return s < 3600 ? `${Math.max(1, Math.round(s / 60))}m ago` : s < 86400 ? `${Math.round(s / 3600)}h ago` : `${Math.round(s / 86400)}d ago`; }
+const store = {get(k, d) { try { const v = localStorage.getItem('ww.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('ww.' + k, JSON.stringify(v)); } catch {} }};
+
+let data = null, cat = store.get('cat', ''), q = '';
+$('#localonly').checked = store.get('local', false);
+$('#minlvl').value = store.get('min', '0');
+
+function render() {
+  const d = data; if (!d) return;
+  $('#head').dataset.l = d.level_n;
+  $('#lvl').textContent = d.level;
+  $('#where').textContent = d.places.length ? 'watching ' + d.places.map(p => `${p.name}${p.place ? ' (' + p.place + ')' : ''} ${Math.round(p.km)} km`).join(' · ')
+    : 'no watch place: set alerts.zip or watch.places';
+  $('#upd').textContent = `updated ${hm(new Date(d.t * 1000))} · ${d.items.length} items · ${d.local} local`;
+  document.title = (d.level_n >= 3 ? '⚠ ' : '') + 'World Watch · homebase';
+
+  $('#status').innerHTML = d.status.map(s => `<a class="st" href="${esc(s.url)}" target="_blank" rel="noopener" style="--c:var(--l${s.lvl})">
+    <b></b>${esc(s.name)} <span>${esc(s.text)}</span></a>`).join('');
+
+  const cats = Object.entries(d.cats).sort((a, b) => b[1].lvl - a[1].lvl || b[1].n - a[1].n);
+  if (cat && !d.cats[cat]) cat = '';
+  $('#cats').innerHTML = `<button class="chip all${cat ? '' : ' on'}" data-c="">All <em>${d.items.length}</em></button>` +
+    cats.map(([k, c]) => `<button class="chip${cat === k ? ' on' : ''}" data-c="${esc(k)}" style="--c:var(--l${c.lvl})"><b></b>${esc(CAT[k] || k)}
+      <em>${c.n}${c.local ? ' · ' + c.local + ' local' : ''}</em></button>`).join('');
+
+  const local = $('#localonly').checked, min = +$('#minlvl').value, needle = q.toLowerCase();
+  const rows = d.items.filter(i => (!cat || i.cat === cat) && (!local || i.local) && i.lvl >= min &&
+    (!needle || `${i.title} ${i.detail} ${i.near || ''} ${i.country || ''}`.toLowerCase().includes(needle)));
+  $('#list').innerHTML = rows.length ? rows.map(i => {
+    const src = [i.src, ...(i.also || [])].map(s => SRC[s] || s).join(' + ');
+    const where = i.km != null ? `${i.km.toLocaleString()} km from ${i.near}` : i.near ? `at ${i.near}` : '';
+    return `<div class="it${i.local ? '' : ' far'}" data-l="${i.lvl}">
+      <div class="lv">${LV[i.lvl]}<small>${esc(CAT[i.cat] || i.cat)}</small></div>
+      <div class="tt">${i.url ? `<a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title)}</a>` : esc(i.title)}</div>
+      <div class="ag">${i.t ? `<span title="${esc(when(i.t))}">${ago(i.t)}</span>` : ''}</div>
+      ${i.detail ? `<div class="dt">${esc(i.detail)}</div>` : ''}
+      <div class="mt">${i.local ? '<span class="loc">● local</span>' : ''}${where ? `<span>${esc(where)}</span>` : ''}
+        <span>${esc(src)} · tier ${i.tier}</span>${i.ends ? `<span>until ${esc(when(i.ends))}</span>` : ''}</div></div>`;
+  }).join('') : `<div class="empty">Nothing matches. ${local || min || cat || q ? 'Try clearing the filters.' : 'All quiet.'}</div>`;
+
+  $('#srcs').innerHTML = d.sources.map(s => `<div class="src${s.ok ? '' : ' bad'}"><b></b><div>
+    ${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>` : esc(s.name)}
+    ${s.ok ? '' : `<span class="e">${esc(s.error)}</span>`}</div><span class="n">${s.ok ? s.n + ' items' : 'failed'} · t${s.tier}</span></div>`).join('');
+}
+
+async function load() {
+  const b = $('#refresh'); b.disabled = true;
+  try { data = await (await fetch('/api/watch')).json(); render(); }
+  catch (e) { $('#list').innerHTML = `<div class="empty">Could not load: ${esc(e.message)}</div>`; }
+  b.disabled = false;
+}
+$('#cats').addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; cat = c.dataset.c; store.set('cat', cat); render(); });
+$('#localonly').addEventListener('change', e => { store.set('local', e.target.checked); render(); });
+$('#minlvl').addEventListener('change', e => { store.set('min', e.target.value); render(); });
+$('#q').addEventListener('input', e => { q = e.target.value; render(); });
+$('#refresh').addEventListener('click', load);
+load(); setInterval(load, 120000);
+</script>
+</body>
+</html>
