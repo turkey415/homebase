@@ -28,6 +28,7 @@ from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 
 import alerts
+import keyed
 from alerts import _json, _km
 from feeds import _get, cached
 
@@ -585,7 +586,14 @@ SOURCES = [   # id, name, category shown, tier, home page
     ("recalls", "Recalls: CPSC, FDA, NHTSA", "recall", 1, "https://www.recalls.gov/"),
     ("ioda", "IODA internet outages", "internet", 2, "https://ioda.inetintel.cc.gatech.edu/"),
     ("status", "Service status pages", "service", 1, ""),
+    ("firms", "NASA FIRMS fire hotspots", "fire", 2, "https://firms.modaps.eosdis.nasa.gov/"),
+    ("cfradar", "Cloudflare Radar outages", "internet", 2, "https://radar.cloudflare.com/outage-center"),
+    ("otx", "AlienVault OTX pulses", "cyber", 2, "https://otx.alienvault.com/"),
+    ("acled", "ACLED conflict and protests", "unrest", 2, "https://acleddata.com/"),
+    ("spacetrack", "Space-Track reentries", "space", 1, "https://www.space-track.org/"),
 ]
+_fails = {}   # keyed source -> (time, error): wait before retrying a login that failed
+RETRY = {"spacetrack": 3600, "acled": 1800}
 
 
 def effective(it):
@@ -597,7 +605,32 @@ def effective(it):
     return 2 if it["lvl"] >= 4 else min(it["lvl"], 1)
 
 
-def collect(s):
+def _keyed_jobs(keys, pl, w):
+    return {
+        "firms": lambda: keyed.firms(keys, pl, item),
+        "cfradar": lambda: keyed.cfradar(keys, w, item),
+        "otx": lambda: keyed.otx(keys, w, item, _kw),
+        "acled": lambda: keyed.acled(keys, pl, w, item, locate),
+        "spacetrack": lambda: keyed.spacetrack(keys, pl, item, locate),
+    }
+
+
+def _guard(sid, fn):
+    """Run a keyed source, but after a failure wait (15 min, longer for logins that can lock accounts)."""
+    hit = _fails.get(sid)
+    if hit and time.time() - hit[0] < RETRY.get(sid, 900):
+        raise RuntimeError(f"{hit[1]} (retrying {time.strftime('%H:%M', time.localtime(hit[0] + RETRY.get(sid, 900)))})")
+    try:
+        r = fn()
+    except Exception as e:
+        _fails[sid] = (time.time(), str(e)[:200])
+        raise
+    _fails.pop(sid, None)
+    return r
+
+
+def collect(s, keys=None):
+    keys = keys or {}
     w = s.get("watch", {})
     pl = places(s)
     jobs = {
@@ -606,19 +639,34 @@ def collect(s):
         "ercot": ercot, "faa": lambda: faa(w), "kev": lambda: kev(w), "cisa": lambda: cisa_adv(w), "who": lambda: who(w),
         "travel": lambda: travel(w), "recalls": lambda: recalls(pl, w), "ioda": lambda: ioda(pl), "status": lambda: status_pages(w),
     }
+    for sid, fn in _keyed_jobs(keys, pl, w).items():
+        if keyed.has(keys, sid):
+            jobs[sid] = (lambda sid=sid, fn=fn: _guard(sid, fn))
     futs = {k: POOL.submit(fn) for k, fn in jobs.items()}
-    items, status, sources = [], [], []
+    secrets = [v for v in keys.values() if isinstance(v, str) and len(v) >= 4]
+    items, status, sources, fires = [], [], [], []
     for sid, name, cat, tier, home in SOURCES:
         row = {"id": sid, "name": name, "cat": cat, "tier": tier, "url": home, "ok": True, "n": 0}
+        if sid in keyed.KEYS:
+            row.update(keyed=True, signup=keyed.KEYS[sid][1], how=keyed.KEYS[sid][2], needs=keyed.KEYS[sid][0])
+        if sid not in futs:
+            row.update(off=True)
+            sources.append(row)
+            continue
         try:
-            r = futs[sid].result(timeout=45)
-            if isinstance(r, tuple):
+            r = futs[sid].result(timeout=60)
+            if sid == "firms":
+                r, fires = r
+            elif isinstance(r, tuple):
                 r, st = r
                 status += st
             items += r
             row["n"] = len(r)
         except Exception as e:
-            row.update(ok=False, error=str(e)[:200])
+            msg = str(e)[:200]
+            for sec in secrets:   # never echo a key back to the page
+                msg = msg.replace(sec, "***")
+            row.update(ok=False, error=msg)
         sources.append(row)
     seen, uniq = set(), []
     for it in items:
@@ -635,10 +683,11 @@ def collect(s):
         c["lvl"] = max(c["lvl"], it["eff"])
     level = max([i["eff"] for i in uniq] + [st["lvl"] for st in status], default=0)
     return {"t": time.time(), "level": LEVELS[level], "level_n": level, "items": uniq, "cats": cats, "status": status,
-            "sources": sources, "places": [{k: p[k] for k in ("name", "km", "place", "lat", "lon") if k in p} for p in pl],
+            "sources": sources, "fires": fires,
+            "places": [{k: p[k] for k in ("name", "km", "place", "lat", "lon") if k in p} for p in pl],
             "local": sum(i["local"] for i in uniq)}
 
 
-def watch(s):
+def watch(s, keys=None):
     """Whole collection, cached briefly so the tile and the page can both poll."""
-    return cached("w:all", 60, lambda: collect(s))
+    return cached("w:all", 60, lambda: collect(s, keys))

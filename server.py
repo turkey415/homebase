@@ -26,10 +26,11 @@ from pathlib import Path
 import alerts
 import extras
 import feeds
+import keyed
 import system
 import watch
 
-__version__ = "0.10.0"
+__version__ = "0.11.0"
 
 HERE = Path(__file__).resolve().parent
 WINDOWS = os.name == "nt"
@@ -48,6 +49,36 @@ else:
 HOME = Path.home()
 POOL = ThreadPoolExecutor(max_workers=24)
 MINE = "turkey415"
+
+
+def load_keys():
+    """API keys for World Watch sources (keys.json, owner-only). Never sent to the page."""
+    path = CONF / "keys.json"
+    try:
+        return {k: v for k, v in json.loads(path.read_text()).items() if k in keyed.NAMES and v}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_keys(changes):
+    keys = load_keys()
+    for k, v in changes.items():
+        if k not in keyed.NAMES:
+            raise ValueError(f"unknown key {k}")
+        v = str(v or "").strip()
+        if v:
+            keys[k] = v[:500]
+        else:
+            keys.pop(k, None)
+    path = CONF / "keys.json"
+    CONF.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        json.dump(keys, f, indent=2)
+    os.replace(tmp, path)
+    feeds.forget("w:")   # refetch everything with the new keys
+    return {k: bool(keys.get(k)) for k in keyed.NAMES}
 
 
 def load(name):
@@ -600,7 +631,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/alerts":
             return self.send(200, (HERE / "alerts.html").read_bytes(), "text/html; charset=utf-8")
         if path == "/api/watch":
-            return self.send(200, watch.watch(load("settings.json")))
+            return self.send(200, watch.watch(load("settings.json"), load_keys()))
+        if path == "/api/watch/keys":
+            keys = load_keys()
+            return self.send(200, {k: bool(keys.get(k)) for k in keyed.NAMES})
         if path == "/api/news":
             return self.send(200, feeds.news(load("settings.json")["news"]))
         q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
@@ -683,6 +717,10 @@ class Handler(BaseHTTPRequestHandler):
                 if not cfg.get("wled"):
                     raise ValueError("set backlight.wled in settings")
                 return self.send(200, extras.backlight_action(cfg, data.get("action"), data.get("value")))
+            if path == "/api/watch/keys":
+                if not isinstance(data, dict):
+                    raise ValueError("expected an object")
+                return self.send(200, save_keys(data))
             if path == "/api/service":
                 service_action(data.get("unit"), data.get("action"), bool(data.get("user", True)))
                 return self.send(200, {"ok": True})

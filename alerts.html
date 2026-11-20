@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>World Watch · homebase</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%23070a08'/><circle cx='12' cy='12' r='6.5' fill='none' stroke='%2339ff88' stroke-width='2'/><circle cx='12' cy='12' r='2' fill='%2339ff88'/></svg>">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <style>
 :root {
   --bg: #111110; --panel: #1b1b1a; --panel-2: #222221; --raised: #2b2b29;
@@ -85,6 +87,34 @@ button, input, select { font: inherit; color: inherit; }
 .src .e { display: block; color: var(--l3); font-size: 11px; overflow-wrap: anywhere; }
 .src a:hover { text-decoration: underline; }
 .note { color: var(--muted); font-size: 12px; margin-top: 10px; }
+.src.off b { background: #555; box-shadow: none; } .src.off .n { color: var(--l2); }
+
+/* map */
+.mapbox { position: relative; margin-bottom: 14px; border-radius: 12px; overflow: hidden; border: 1px solid #1d2a22; background: #0b0d0c; }
+.mapbox.hide #map { display: none; }
+#map { height: 460px; background: #0b0d0c; }
+@media (max-width: 700px) { #map { height: 340px; } }
+.mtools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 7px 10px; background: #070a08; border-bottom: 1px solid #1d2a22; font-size: 11px; color: #6f8b7b; letter-spacing: 1px; }
+.mtools .sp { flex: 1; }
+.mtools .lg { display: inline-flex; gap: 10px; flex-wrap: wrap; }
+.mtools .lg i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+.leaflet-container { font: 12px/1.4 var(--mono); }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: #1b1b1a; color: var(--text); border: 1px solid var(--line-2); box-shadow: 0 8px 24px rgba(0,0,0,.6); }
+.leaflet-popup-content { margin: 10px 12px; } .leaflet-popup-content a { color: #8ec5ff; } .leaflet-popup-content .m { color: var(--muted); font-size: 11px; }
+.leaflet-control-attribution { background: rgba(0,0,0,.6) !important; color: #777 !important; } .leaflet-control-attribution a { color: #999 !important; }
+.leaflet-bar a { background: #222221; color: var(--text); border-color: #333 !important; } .leaflet-bar a:hover { background: #2b2b29; }
+.it .pin { cursor: pointer; color: var(--muted); } .it .pin:hover { color: var(--l1); }
+
+/* keys */
+.keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 10px; }
+.key { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 12px; display: flex; flex-direction: column; gap: 6px; }
+.key .kh { display: flex; gap: 8px; align-items: baseline; } .key .kh b { font-size: 13px; } .key .kh .ok { margin-left: auto; color: var(--l0); } .key .kh .no { margin-left: auto; color: var(--l2); }
+.key .how { color: var(--muted); } .key .how a { color: #8ec5ff; }
+.key input { background: var(--bg); border: 1px solid var(--line-2); border-radius: 6px; padding: 4px 8px; outline: 0; width: 100%; }
+.key input:focus { border-color: var(--accent); }
+.key .row { display: flex; gap: 6px; }
+#toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px); opacity: 0; transition: .2s; background: var(--raised); border: 1px solid var(--line-2); padding: 8px 14px; border-radius: 8px; font-size: 12px; pointer-events: none; }
+#toast.show { opacity: 1; transform: translateX(-50%); }
 </style>
 </head>
 <body>
@@ -104,28 +134,45 @@ button, input, select { font: inherit; color: inherit; }
     <span class="sp"></span>
     <input type="search" id="q" placeholder="Filter…" autocomplete="off">
   </div>
+  <div class="mapbox" id="mapbox">
+    <div class="mtools">MAP
+      <button class="btn" id="m-near">Near me</button><button class="btn" id="m-world">World</button>
+      <label><input type="checkbox" id="m-fires" checked> fire hotspots</label>
+      <span class="sp"></span>
+      <span class="lg"><span><i style="background:var(--l4)"></i>warning</span><span><i style="background:var(--l3)"></i>watch</span><span><i style="background:var(--l2)"></i>advisory</span><span><i style="background:var(--l1)"></i>info</span><span><i style="background:#ff6a00;width:5px;height:5px"></i>fire</span></span>
+      <button class="btn" id="m-hide">Hide</button>
+    </div>
+    <div id="map"></div>
+  </div>
   <div class="list" id="list"><div class="empty">Loading every feed…</div></div>
 
   <div class="sh"><h2>Sources</h2><div class="rule"></div></div>
   <div class="srcs" id="srcs"></div>
+  <div class="sh"><h2>API keys</h2><div class="rule"></div></div>
+  <div class="keys" id="keys"></div>
+  <p class="note">Keys are saved to <code>~/.config/homebase/keys.json</code> (only your user can read it). The page only ever
+    learns whether a key is set, never its value. Leave a box empty and save to remove that key.</p>
   <p class="note">Tier 1 = official alerts, tier 2 = aggregators. Items outside your watch places only colour the tile BLUE
     (the worst events anywhere: YELLOW). Watch places, airports, countries, CVE keywords, vehicles and status pages are in
     <code>settings.json</code> under <code>watch</code>.</p>
 </div>
+<div id="toast"></div>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const LV = ['CLEAR', 'INFO', 'ADVISORY', 'WATCH', 'WARNING'];
 const CAT = {weather: 'Weather', civil: 'Civil', security: 'Security', quake: 'Quakes', storm: 'Storms', flood: 'Floods', tsunami: 'Tsunami',
   volcano: 'Volcanoes', fire: 'Fires', drought: 'Drought', disaster: 'Disasters', space: 'Space wx', grid: 'Grid', air: 'Air travel',
-  cyber: 'Cyber', health: 'Health', travel: 'Travel', recall: 'Recalls', internet: 'Internet', service: 'Services'};
+  cyber: 'Cyber', health: 'Health', travel: 'Travel', recall: 'Recalls', internet: 'Internet', service: 'Services', unrest: 'Unrest'};
 const SRC = {nws: 'NWS', ntas: 'DHS NTAS', nhc: 'NHC', swpc: 'NOAA SWPC', fema: 'FEMA', usgs: 'USGS', emsc: 'EMSC', gdacs: 'GDACS',
   tsunami: 'tsunami.gov', 'usgs-volcano': 'USGS volcano', ercot: 'ERCOT', faa: 'FAA', 'cisa-kev': 'CISA KEV', cisa: 'CISA', who: 'WHO',
-  'state-dept': 'State Dept', cpsc: 'CPSC', fda: 'FDA', nhtsa: 'NHTSA', ioda: 'IODA', status: 'Statuspage'};
+  'state-dept': 'State Dept', cpsc: 'CPSC', fda: 'FDA', nhtsa: 'NHTSA', ioda: 'IODA', status: 'Statuspage',
+  firms: 'NASA FIRMS', 'cf-radar': 'Cloudflare Radar', otx: 'AlienVault OTX', acled: 'ACLED', 'space-track': 'Space-Track'};
 const hm = d => d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
 const when = t => { const d = new Date(t * 1000); return d.toDateString() === new Date().toDateString() ? hm(d)
   : d.toLocaleString([], {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}); };
-function ago(t) { const s = Date.now() / 1000 - t; if (s < 0) return 'soon';
+function ago(t) { const s = Date.now() / 1000 - t;
+  if (s < 0) { const f = -s; return f < 3600 ? `in ${Math.max(1, Math.round(f / 60))}m` : f < 86400 ? `in ${Math.round(f / 3600)}h` : `in ${Math.round(f / 86400)}d`; }
   return s < 3600 ? `${Math.max(1, Math.round(s / 60))}m ago` : s < 86400 ? `${Math.round(s / 3600)}h ago` : `${Math.round(s / 86400)}d ago`; }
 const store = {get(k, d) { try { const v = localStorage.getItem('ww.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('ww.' + k, JSON.stringify(v)); } catch {} }};
@@ -161,16 +208,115 @@ function render() {
     return `<div class="it${i.local ? '' : ' far'}" data-l="${i.lvl}">
       <div class="lv">${LV[i.lvl]}<small>${esc(CAT[i.cat] || i.cat)}</small></div>
       <div class="tt">${i.url ? `<a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title)}</a>` : esc(i.title)}</div>
-      <div class="ag">${i.t ? `<span title="${esc(when(i.t))}">${ago(i.t)}</span>` : ''}</div>
+      <div class="ag">${i.lat != null ? `<span class="pin" data-id="${esc(i.id)}" title="Show on map">◎</span> ` : ''}${i.t ? `<span title="${esc(when(i.t))}">${ago(i.t)}</span>` : ''}</div>
       ${i.detail ? `<div class="dt">${esc(i.detail)}</div>` : ''}
       <div class="mt">${i.local ? '<span class="loc">● local</span>' : ''}${where ? `<span>${esc(where)}</span>` : ''}
         <span>${esc(src)} · tier ${i.tier}</span>${i.ends ? `<span>until ${esc(when(i.ends))}</span>` : ''}</div></div>`;
   }).join('') : `<div class="empty">Nothing matches. ${local || min || cat || q ? 'Try clearing the filters.' : 'All quiet.'}</div>`;
 
-  $('#srcs').innerHTML = d.sources.map(s => `<div class="src${s.ok ? '' : ' bad'}"><b></b><div>
+  $('#srcs').innerHTML = d.sources.map(s => `<div class="src${s.off ? ' off' : s.ok ? '' : ' bad'}"><b></b><div>
     ${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>` : esc(s.name)}
-    ${s.ok ? '' : `<span class="e">${esc(s.error)}</span>`}</div><span class="n">${s.ok ? s.n + ' items' : 'failed'} · t${s.tier}</span></div>`).join('');
+    ${s.ok || s.off ? '' : `<span class="e">${esc(s.error)}</span>`}</div><span class="n">${s.off ? 'needs key' : s.ok ? s.n + ' items' : 'failed'} · t${s.tier}</span></div>`).join('');
+  drawMap(rows);
+  renderKeys();
 }
+
+// ---------- map ----------
+const LC = ['#39ff88', '#4fb3ff', '#ffe14a', '#ff9a2e', '#ff3b30'];
+let map = null, mItems = null, mPlaces = null, mFires = null, markers = {}, fitted = false;
+function initMap() {
+  if (map || !window.L) return;
+  map = L.map('map', {worldCopyJump: true, minZoom: 2, zoomControl: true}).setView([30, -40], 2);
+  // Esri dark gray canvas + its label layer: free with attribution, no key
+  const esri = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/';
+  L.tileLayer(esri + 'World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {maxZoom: 16,
+    attribution: 'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, FAO, NOAA, USGS, &copy; OpenStreetMap contributors'}).addTo(map);
+  map.createPane('labels'); map.getPane('labels').style.zIndex = 450; map.getPane('labels').style.pointerEvents = 'none';
+  L.tileLayer(esri + 'World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {maxZoom: 16, pane: 'labels'}).addTo(map);
+  mPlaces = L.layerGroup().addTo(map); mFires = L.layerGroup().addTo(map); mItems = L.layerGroup().addTo(map);
+}
+function popup(i) {
+  const where = i.km != null ? `${i.km.toLocaleString()} km from ${esc(i.near)}` : '';
+  return `<b>${i.url ? `<a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title)}</a>` : esc(i.title)}</b>
+    ${i.detail ? `<div>${esc(i.detail)}</div>` : ''}<div class="m">${LV[i.lvl]} · ${esc(CAT[i.cat] || i.cat)} · ${esc(SRC[i.src] || i.src)}
+    ${i.t ? ' · ' + esc(when(i.t)) : ''}${where ? ' · ' + where : ''}</div>`;
+}
+function drawMap(rows) {
+  if ($('#mapbox').classList.contains('hide')) return;
+  initMap(); if (!map) return;
+  const open = Object.keys(markers).find(id => markers[id].isPopupOpen());
+  mPlaces.clearLayers(); mItems.clearLayers(); mFires.clearLayers(); markers = {};
+  for (const p of data.places) {
+    L.circle([p.lat, p.lon], {radius: p.km * 1000, color: '#39ff88', weight: 1, dashArray: '4 6', fillOpacity: .03, interactive: false}).addTo(mPlaces);
+    L.circleMarker([p.lat, p.lon], {radius: 4, color: '#39ff88', fillColor: '#39ff88', fillOpacity: 1, weight: 0})
+      .bindTooltip(esc(p.name)).addTo(mPlaces);
+  }
+  if ($('#m-fires').checked) for (const [lat, lon, frp] of data.fires || [])
+    L.circleMarker([lat, lon], {radius: Math.min(5, 1.5 + frp / 40), color: '#ff6a00', fillColor: '#ff6a00', fillOpacity: .8, weight: 0, interactive: false}).addTo(mFires);
+  for (const i of [...rows].reverse()) {   // worst drawn last, on top
+    if (i.lat == null || i.lon == null) continue;
+    const m = L.circleMarker([i.lat, i.lon], {radius: 4 + i.lvl * 1.6, color: LC[i.lvl], fillColor: LC[i.lvl],
+      fillOpacity: i.local ? .75 : .4, weight: i.local ? 2 : 1}).bindPopup(popup(i), {maxWidth: 340}).addTo(mItems);
+    markers[i.id] = m;
+  }
+  if (open && markers[open]) markers[open].openPopup();
+  if (!fitted) { fitted = true; if (data.items.some(i => i.local && i.lat != null)) nearMe(); }
+}
+function nearMe() {
+  if (!map || !data.places.length) return;
+  map.fitBounds(L.latLngBounds(data.places.map(p => L.latLng(p.lat, p.lon).toBounds(p.km * 2000))), {padding: [20, 20]});
+}
+$('#m-near').addEventListener('click', nearMe);
+$('#m-world').addEventListener('click', () => map && map.setView([30, -40], 2));
+$('#m-fires').addEventListener('change', render);
+function setHidden(h) { $('#mapbox').classList.toggle('hide', h); $('#m-hide').textContent = h ? 'Show' : 'Hide'; store.set('maphide', h);
+  if (!h) { render(); setTimeout(() => map && map.invalidateSize(), 50); } }
+$('#m-hide').addEventListener('click', () => setHidden(!$('#mapbox').classList.contains('hide')));
+if (store.get('maphide', false)) { $('#mapbox').classList.add('hide'); $('#m-hide').textContent = 'Show'; }
+if (!window.L) $('#map').innerHTML = '<div class="empty" style="margin:20px">The map library did not load (offline?). The list still works.</div>';
+$('#list').addEventListener('click', e => { const p = e.target.closest('.pin'); if (!p) return;
+  if ($('#mapbox').classList.contains('hide')) setHidden(false);
+  const m = markers[p.dataset.id]; if (!m) return toast('Not on the map with the current filters');
+  $('#mapbox').scrollIntoView({behavior: 'smooth', block: 'start'}); map.flyTo(m.getLatLng(), Math.max(map.getZoom(), 6)); m.openPopup(); });
+
+// ---------- API keys ----------
+let keyState = null, keysShown = '';
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); }
+async function loadKeys() { try { keyState = await (await fetch('/api/watch/keys')).json(); keysShown = ''; renderKeys(); } catch {} }
+function renderKeys() {
+  if (!data || !keyState) return;
+  const ks = data.sources.filter(s => s.keyed);
+  const sig = JSON.stringify([keyState, ks.map(s => [s.id, s.ok, s.off, s.error])]);
+  if (sig === keysShown || document.activeElement?.closest?.('#keys')) return;   // don't wipe what you're typing
+  keysShown = sig;
+  $('#keys').innerHTML = ks.map(s => {
+    const set = s.needs.every(k => keyState[k]);
+    const state = !set ? '<span class="no">not set</span>' : s.ok ? `<span class="ok">working · ${s.n} items</span>` : '<span class="no">set · failing</span>';
+    return `<form class="key" data-id="${esc(s.id)}"><div class="kh"><b>${esc(s.name)}</b>${state}</div>
+      <div class="how">${esc(s.how)} · <a href="${esc(s.signup)}" target="_blank" rel="noopener">sign up ↗</a></div>
+      ${!s.ok && !s.off ? `<div class="how" style="color:var(--l3)">${esc(s.error)}</div>` : ''}
+      ${s.needs.map(k => `<input name="${esc(k)}" type="${/email|user/.test(k) ? 'text' : 'password'}" autocomplete="off"
+        placeholder="${esc(k.replace(/_/g, ' '))}${keyState[k] ? ' (saved; type to replace)' : ''}">`).join('')}
+      <div class="row"><button class="btn">Save</button>${set ? '<button class="btn" type="button" data-clear>Remove</button>' : ''}</div></form>`;
+  }).join('');
+}
+async function saveKeys(body) {
+  const r = await fetch('/api/watch/keys', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Homebase': '1'}, body: JSON.stringify(body)});
+  const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status);
+  keyState = j; document.activeElement?.blur?.(); toast('Saved. Fetching…'); await load();
+}
+$('#keys').addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target, body = {};
+  for (const inp of f.querySelectorAll('input')) if (inp.value.trim()) body[inp.name] = inp.value.trim();
+  if (!Object.keys(body).length) return toast('Type a key first');
+  try { await saveKeys(body); } catch (err) { toast('Failed: ' + err.message); }
+});
+$('#keys').addEventListener('click', async e => {
+  if (!e.target.matches('[data-clear]')) return;
+  const s = data.sources.find(x => x.id === e.target.closest('.key').dataset.id);
+  if (!confirm(`Remove the saved key(s) for ${s.name}?`)) return;
+  try { await saveKeys(Object.fromEntries(s.needs.map(k => [k, '']))); } catch (err) { toast('Failed: ' + err.message); }
+});
 
 async function load() {
   const b = $('#refresh'); b.disabled = true;
@@ -183,7 +329,7 @@ $('#localonly').addEventListener('change', e => { store.set('local', e.target.ch
 $('#minlvl').addEventListener('change', e => { store.set('min', e.target.value); render(); });
 $('#q').addEventListener('input', e => { q = e.target.value; render(); });
 $('#refresh').addEventListener('click', load);
-load(); setInterval(load, 120000);
+load(); loadKeys(); setInterval(load, 120000);
 </script>
 </body>
 </html>

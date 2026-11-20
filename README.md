@@ -12,7 +12,10 @@ The emergency board has a **World Watch** tile that opens `/alerts`: one list fr
 USGS + EMSC + GDACS quakes (merged), GDACS disasters, tsunami.gov, USGS volcanoes,
 ERCOT, FAA airport status, CISA KEV and advisories, WHO outbreaks, State Dept travel
 advisories, CPSC / FDA / NHTSA recalls, IODA internet outages and service status pages,
-filtered against your watch places (`watch` in settings). No API keys.
+filtered against your watch places (`watch` in settings), shown on a map (Leaflet, Esri dark
+gray tiles). Optional sources switch on when you add a free key on that page: NASA FIRMS
+fire hotspots, Cloudflare Radar outages, AlienVault OTX, ACLED and Space-Track reentries.
+Keys go to `keys.json` beside the config (owner-only) and are never sent back to the page.
 
 Python 3 standard library only. Listens on `127.0.0.1:8600`.
 

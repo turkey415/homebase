@@ -37,6 +37,13 @@ def cached(key, ttl, fn):
     return val
 
 
+def forget(prefix):
+    """Drop cached values whose key starts with prefix (after settings or keys change)."""
+    with _lock:
+        for k in [k for k in _cache if k.startswith(prefix)]:
+            del _cache[k]
+
+
 # ---------- crypto ----------
 
 def prices(coins):
