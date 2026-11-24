@@ -34,5 +34,29 @@
     "name": "GL Probe",
     "desc": "Slate 7 port tester (AP mode address)",
     "url": "https://10.2.1.235:8088/"
+  },
+  {
+    "id": "frigate",
+    "name": "Frigate",
+    "desc": "Roadway NVR: Reolink + Wyze, plate reading",
+    "url": "https://10.2.1.183:8971"
+  },
+  {
+    "id": "wyzebridge",
+    "name": "Wyze Bridge",
+    "desc": "Wyze cameras to RTSP for Frigate",
+    "url": "http://10.2.1.183:5080"
+  },
+  {
+    "id": "reolink",
+    "name": "Reolink 90A east",
+    "desc": "RLC-811A road camera",
+    "url": "https://10.2.1.213"
+  },
+  {
+    "id": "proxmox",
+    "name": "Proxmox omega",
+    "desc": "VMs and containers (HA, Pi-hole, roadway)",
+    "url": "https://10.2.1.55:8006"
   }
 ]
