@@ -6,7 +6,10 @@ web pages, an XRP ticker, the best Star Citizen trade loop per system (from UEX)
 news, an emergency alert board, weather (NWS), PC health, public IP and LAN
 status, TV backlight controls (WLED + HyperHDR), updates waiting and held-back
 packages (dnf excludes, flatpak masks), Star Citizen server status and last
-session, and package tracking links. All clocks are 24-hour.
+session, package tracking links, house temperatures (Shelly sensors, Home Assistant)
+and a Power panel: every Shelly plug and 1PM relay on the LAN by room, with 24 h
+voltage and current sparklines, plus a UPS strip read from NUT (status, charge,
+runtime, past outages). All clocks are 24-hour.
 
 The emergency board has a **World Watch** tile that opens `/alerts`: one list from
 USGS + EMSC + GDACS quakes (merged), GDACS disasters, tsunami.gov, USGS volcanoes,
@@ -60,5 +63,7 @@ Updates and holds read the system dnf cache (`/var/cache/libdnf5`), so they're
 as fresh as the last update or `dnf makecache`.
 
 Also: `trade.ship_scu` / `trade.alert_min` (loop size and 🔥 threshold),
-`coins`, `news` (RSS feeds), `repo_roots`, `system_services` / `windows_services`.
+`coins`, `news` (RSS feeds), `repo_roots`, `system_services` / `windows_services`,
+`power.subnet` (where to look for Shellys), `ups` (`{name, host, port}` of a NUT
+server; default `goldenmate` on `127.0.0.1:3493`, the strip hides if none answers).
 Missing settings fall back to `defaults/settings.json`.

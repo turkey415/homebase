@@ -27,11 +27,13 @@ import alerts
 import extras
 import feeds
 import keyed
+import power
 import sensors
 import system
+import ups
 import watch
 
-__version__ = "0.11.0"
+__version__ = "0.12.0"
 
 HERE = Path(__file__).resolve().parent
 WINDOWS = os.name == "nt"
@@ -52,6 +54,14 @@ POOL = ThreadPoolExecutor(max_workers=24)
 MINE = "turkey415"
 
 
+def power_keys():
+    try:
+        k = json.loads((CONF / "keys.json").read_text())
+        return {n: k.get(n) for n in ("shelly_cloud_key", "shelly_cloud_server")}
+    except (OSError, ValueError):
+        return {}
+
+
 def load_keys():
     """API keys for World Watch sources (keys.json, owner-only). Never sent to the page."""
     path = CONF / "keys.json"
@@ -62,7 +72,10 @@ def load_keys():
 
 
 def save_keys(changes):
-    keys = load_keys()
+    try:     # start from the whole file: it also holds keys that aren't World Watch's (ha_token, shelly_cloud_*)
+        keys = {k: v for k, v in json.loads((CONF / "keys.json").read_text()).items() if v}
+    except (OSError, ValueError):
+        keys = {}
     for k, v in changes.items():
         if k not in keyed.NAMES:
             raise ValueError(f"unknown key {k}")
@@ -421,6 +434,8 @@ import urllib.request
 from html.parser import HTMLParser
 
 ICONS = CACHE / "icons"
+POWER = power.Power(CACHE)
+UPS = ups.Ups(CACHE)
 UA = "Mozilla/5.0 (X11; Linux x86_64) homebase/" + __version__
 
 
@@ -662,6 +677,10 @@ class Handler(BaseHTTPRequestHandler):
             except (OSError, ValueError):
                 ha = {}
             return self.send(200, sensors.read(s.get("sensors", {}), ha))
+        if path == "/api/power":
+            return self.send(200, {**POWER.read(s.get("power", {}), power_keys()), "hist": POWER.history(24)})
+        if path == "/api/ups":
+            return self.send(200, UPS.read(s.get("ups", {})))
         if path == "/api/log":
             try:
                 return self.send(200, {"text": logs(q.get("app", [None])[0], q.get("unit", [None])[0])})
@@ -711,6 +730,9 @@ class Handler(BaseHTTPRequestHandler):
                 app = next(a for a in load("apps.json") if a["id"] == data.get("id") and a.get("start"))
                 start_app(app)
                 return self.send(200, {"ok": True})
+            if path == "/api/power/name":
+                POWER.rename(str(data.get("mac", "")).lower(), data.get("name"))
+                return self.send(200, {"ok": True})
             if path == "/api/app":
                 app = next(a for a in load("apps.json") if a["id"] == data.get("id"))
                 app_action(app, data.get("action"))
@@ -751,6 +773,7 @@ if __name__ == "__main__":
     for d in (CONF, STATE, CACHE):
         d.mkdir(parents=True, exist_ok=True)
     threading.Thread(target=repos, daemon=True).start()
+    POWER.start(lambda: load("settings.json").get("power", {}), power_keys)
     print(f"homebase {__version__} on http://{a.bind}:{a.port}/", flush=True)
     for attempt in range(40):   # on a restart the old copy may still hold the port for a moment
         try:
