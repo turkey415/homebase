@@ -28,12 +28,14 @@ def _shelly(dev):
         return [{"name": dev.get("name", host), "src": "shelly", "host": host, "up": False, "error": str(e)[:80]}]
     hums = [v.get("rh") for k, v in st.items() if k.startswith("humidity:")]
     temps = [(k, v) for k, v in st.items() if k.startswith("temperature:") and v.get("tC") is not None]
+    volts = [v.get("xvoltage", v.get("voltage")) for k, v in st.items() if k.startswith("voltmeter:")]
     names = dev.get("names", {})
     out = []
     for i, (k, v) in enumerate(temps):
         out.append({"name": names.get(k) or (dev.get("name", host) + (f" {i + 1}" if len(temps) > 1 else "")),
                     "src": "shelly", "host": host, "up": True, "f": _f(v["tC"]), "c": round(v["tC"], 1),
                     "rh": hums[i] if i < len(hums) else None,
+                    "v": volts[i] if i < len(volts) else None,
                     "battery": (st.get("devicepower:0") or {}).get("battery", {}).get("percent")})
     if not out:
         out.append({"name": dev.get("name", host), "src": "shelly", "host": host, "up": True, "error": "no temperature probe"})

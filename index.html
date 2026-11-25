@@ -350,6 +350,7 @@ td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow
 .ht .tf sup { font-size: 10px; color: var(--muted); font-weight: 400; }
 .ht .rh { color: #6fb6ff; font-size: 11px; min-width: 30px; text-align: right; font-variant-numeric: tabular-nums; }
 .ht .cold { color: #7fc8ff; } .ht .hot { color: var(--warn); }
+.ht .vv { color: #f4a92a; font-size: 11px; font-variant-numeric: tabular-nums; }
 .ht .bat { font-size: 10px; color: var(--muted); }
 /* updates / holds */
 .hold { border: 1px solid var(--line); border-left: 3px solid var(--c, var(--warn)); border-radius: 8px; padding: 7px 10px; margin-bottom: 7px; font-size: 12px; background: rgba(0,0,0,.15); }
@@ -956,7 +957,7 @@ async function loadTemps() {
     if (!r.up || r.f == null) return `<div class="ht" title="${tip}"><span class="nm">${esc(r.name)}</span><span class="crit-t">${esc(r.up ? r.error : 'offline')}</span></div>`;
     const cls = r.f <= 40 ? 'cold' : r.f >= 85 ? 'hot' : '';
     return `<div class="ht" title="${tip}"><span class="nm">${esc(r.name)}${r.battery != null && r.battery <= 20 ? ` <span class="bat warn-t">🔋${r.battery}%</span>` : ''}</span>
-      <span class="tf ${cls}">${r.f.toFixed(1)}<sup>°F</sup></span><span class="rh">${r.rh != null ? Math.round(r.rh) + '%' : ''}</span></div>`;
+      <span class="tf ${cls}">${r.f.toFixed(1)}<sup>°F</sup></span>${r.v != null ? `<span class="vv">${(+r.v).toFixed(1)} V</span>` : ''}<span class="rh">${r.rh != null ? Math.round(r.rh) + '%' : ''}</span></div>`;
   }).join('');
   $('#ht-meta').textContent = d.ha === 'ok' ? 'Shelly + HA' : d.ha === 'off' ? 'Shelly' : 'HA: error';
   $('#ht-meta').title = d.ha !== 'ok' && d.ha !== 'off' ? d.ha : '';
