@@ -84,5 +84,9 @@
     "csr_archive": ""
   },
   "lan_devices": [],
-  "hold_notes": {}
+  "hold_notes": {},
+  "sensors": {
+    "shelly": [{"name": "Well house", "host": "10.2.1.208"}],
+    "homeassistant": {"url": "http://10.2.1.139:8123", "entities": [], "exclude": []}
+  }
 }

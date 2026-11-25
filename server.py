@@ -27,6 +27,7 @@ import alerts
 import extras
 import feeds
 import keyed
+import sensors
 import system
 import watch
 
@@ -655,6 +656,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, load("packages.json"))
         if path == "/api/backlight":
             return self.send(200, extras.backlight(s.get("backlight", {})))
+        if path == "/api/sensors":
+            try:   # ha_token sits in keys.json with the World Watch keys but isn't one of them
+                ha = {"ha_token": json.loads((CONF / "keys.json").read_text()).get("ha_token")}
+            except (OSError, ValueError):
+                ha = {}
+            return self.send(200, sensors.read(s.get("sensors", {}), ha))
         if path == "/api/log":
             try:
                 return self.send(200, {"text": logs(q.get("app", [None])[0], q.get("unit", [None])[0])})

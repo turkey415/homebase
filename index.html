@@ -342,6 +342,15 @@ td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow
 .bl-btns .btn { padding: 8px 6px; font-size: 12px; text-align: center; }
 .bl-btns .btn.lit { border-color: var(--good); color: #9fe89f; background: rgba(12,163,12,.12); }
 .bri { width: 100%; margin-top: 10px; accent-color: #f4a92a; }
+/* house temps */
+.stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ht { display: flex; align-items: baseline; gap: 8px; padding: 3px 0; font-size: 12.5px; }
+.ht .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
+.ht .tf { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ht .tf sup { font-size: 10px; color: var(--muted); font-weight: 400; }
+.ht .rh { color: #6fb6ff; font-size: 11px; min-width: 30px; text-align: right; font-variant-numeric: tabular-nums; }
+.ht .cold { color: #7fc8ff; } .ht .hot { color: var(--warn); }
+.ht .bat { font-size: 10px; color: var(--muted); }
 /* updates / holds */
 .hold { border: 1px solid var(--line); border-left: 3px solid var(--c, var(--warn)); border-radius: 8px; padding: 7px 10px; margin-bottom: 7px; font-size: 12px; background: rgba(0,0,0,.15); }
 .hold.safe { --c: var(--good); } .hold.keep { --c: var(--muted); }
@@ -418,7 +427,10 @@ dialog#logdlg::backdrop { background: rgba(0,0,0,.6); }
     <div class="panel" id="wx"><div class="ph">Weather<span class="rule"></span><span class="meta" id="wx-meta"></span></div><div id="wx-body" class="mut">loading…</div></div>
     <div class="panel"><div class="ph">PC health<span class="rule"></span><span class="meta" id="hl-meta"></span></div><div id="hl-body" class="mut">loading…</div></div>
     <div class="panel"><div class="ph">Network<span class="rule"></span><a class="meta" href="http://127.0.0.1:8520">Perf-Deck ↗</a></div><div id="net-body" class="mut">loading…</div></div>
-    <div class="panel"><div class="ph">TV backlight<span class="rule"></span><a class="meta" id="bl-link" href="#">WLED ↗</a></div><div id="bl-body" class="mut">loading…</div></div>
+    <div class="stack">
+      <div class="panel"><div class="ph">TV backlight<span class="rule"></span><a class="meta" id="bl-link" href="#">WLED ↗</a></div><div id="bl-body" class="mut">loading…</div></div>
+      <div class="panel"><div class="ph">House temps<span class="rule"></span><span class="meta" id="ht-meta"></span></div><div id="ht-body" class="mut">loading…</div></div>
+    </div>
   </div>
 
   <section class="eas" id="eas" data-l="0">
@@ -933,6 +945,23 @@ async function blAction(action, value) {
 }
 $('#bl-body').addEventListener('click', e => { const b = e.target.closest('[data-bl]'); if (b) blAction(b.dataset.bl); });
 
+// house temps (Shelly direct + Home Assistant)
+async function loadTemps() {
+  let d; try { d = await getJSON('/api/sensors'); } catch { return; }
+  const rows = d.sensors || [];
+  $('#ht-body').className = '';
+  if (!rows.length) { $('#ht-body').innerHTML = '<span class="mut">Add sensors.shelly hosts in settings.json, or ha_token in keys.json</span>'; return; }
+  $('#ht-body').innerHTML = rows.map(r => {
+    const tip = esc([r.host || r.id, r.c != null ? r.c + ' °C' : '', r.t ? 'updated ' + hm(new Date(r.t)) : ''].filter(Boolean).join(' · '));
+    if (!r.up || r.f == null) return `<div class="ht" title="${tip}"><span class="nm">${esc(r.name)}</span><span class="crit-t">${esc(r.up ? r.error : 'offline')}</span></div>`;
+    const cls = r.f <= 40 ? 'cold' : r.f >= 85 ? 'hot' : '';
+    return `<div class="ht" title="${tip}"><span class="nm">${esc(r.name)}${r.battery != null && r.battery <= 20 ? ` <span class="bat warn-t">🔋${r.battery}%</span>` : ''}</span>
+      <span class="tf ${cls}">${r.f.toFixed(1)}<sup>°F</sup></span><span class="rh">${r.rh != null ? Math.round(r.rh) + '%' : ''}</span></div>`;
+  }).join('');
+  $('#ht-meta').textContent = d.ha === 'ok' ? 'Shelly + HA' : d.ha === 'off' ? 'Shelly' : 'HA: error';
+  $('#ht-meta').title = d.ha !== 'ok' && d.ha !== 'off' ? d.ha : '';
+}
+
 // updates + holds
 async function loadUpdates() {
   let d; try { d = await getJSON('/api/updates'); } catch { return; }
@@ -1028,9 +1057,9 @@ document.addEventListener('click', async e => {
   setTimeout(loadStatus, b.dataset.act === 'restart' ? 3000 : 800);
 });
 
-loadWeather(); loadHealth(); loadNet(); loadBacklight(); loadUpdates(); loadSC(); loadPkgs();
+loadWeather(); loadHealth(); loadNet(); loadBacklight(); loadTemps(); loadUpdates(); loadSC(); loadPkgs();
 setInterval(loadWeather, 600000); setInterval(loadHealth, 5000); setInterval(loadNet, 30000);
-setInterval(loadBacklight, 15000); setInterval(loadUpdates, 600000); setInterval(loadSC, 300000);
+setInterval(loadBacklight, 15000); setInterval(loadTemps, 30000); setInterval(loadUpdates, 600000); setInterval(loadSC, 300000);
 
 let newsFirst = true;
 async function loadNews() { try { newsData = await (await fetch('/api/news')).json(); ttyChannel(newsFirst); newsFirst = false; } catch {} }
