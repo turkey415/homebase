@@ -29,6 +29,7 @@ import feeds
 import keyed
 import power
 import sensors
+import locks
 import system
 import ups
 import watch
@@ -677,6 +678,13 @@ class Handler(BaseHTTPRequestHandler):
             except (OSError, ValueError):
                 ha = {}
             return self.send(200, sensors.read(s.get("sensors", {}), ha))
+        if path == "/api/locks":
+            try:
+                tok = json.loads((CONF / "keys.json").read_text()).get("ha_token")
+            except (OSError, ValueError):
+                tok = None
+            url = s.get("sensors", {}).get("homeassistant", {}).get("url", "http://homeassistant.local:8123")
+            return self.send(200, locks.read(s.get("locks", {}), tok, url))
         if path == "/api/power":
             return self.send(200, {**POWER.read(s.get("power", {}), power_keys()), "hist": POWER.history(24)})
         if path == "/api/ups":

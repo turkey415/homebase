@@ -336,6 +336,13 @@ td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow
 .fan svg polyline { fill: none; stroke: var(--accent); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
 .fan.swing svg polyline { stroke: var(--warn); }
 .fan .rng { font-size: 10.5px; color: var(--muted); }
+.lk { margin: 2px 0 8px; font-size: 12px; }
+.lk .top { display: flex; justify-content: space-between; gap: 8px; }
+.lk .top b { font-weight: 500; }
+.lk .sub { color: var(--muted); font-size: 11px; margin-top: 1px; }
+.lk .bars { display: inline-flex; gap: 2px; align-items: flex-end; height: 11px; margin-right: 5px; vertical-align: -1px; }
+.lk .bars i { width: 3px; background: var(--raised); border-radius: 1px; }
+.lk .bars i.on { background: var(--accent); } .lk.weak .bars i.on { background: var(--warn); } .lk.bad .bars i.on { background: var(--crit); }
 .meter .bar i.warn { background: var(--warn); } .meter .bar i.crit { background: var(--crit); }
 /* network */
 .ip { font-size: 17px; font-weight: 600; cursor: pointer; } .ip:hover { color: #7fb4f0; }
@@ -498,6 +505,7 @@ dialog#logdlg::backdrop { background: rgba(0,0,0,.6); }
     <div class="stack">
       <div class="panel"><div class="ph">TV backlight<span class="rule"></span><a class="meta" id="bl-link" href="#">WLED ↗</a></div><div id="bl-body" class="mut">loading…</div></div>
       <div class="panel"><div class="ph">House temps<span class="rule"></span><span class="meta" id="ht-meta"></span></div><div id="ht-body" class="mut">loading…</div></div>
+      <div class="panel" id="lk-panel" hidden><div class="ph">Locks<span class="rule"></span><span class="meta" id="lk-meta"></span></div><div id="lk-body" class="mut">loading…</div></div>
     </div>
   </div>
 
@@ -982,6 +990,29 @@ async function loadHealth() {
   $('#hl-meta').textContent = `${h.nvme_temp != null ? 'NVMe ' + h.nvme_temp + '°C · ' : ''}up ${dur(h.uptime)}`;
 }
 
+// smart locks: signal from Deep Network Analysis, battery from Home Assistant
+async function loadLocks() {
+  let d; try { d = await getJSON('/api/locks'); } catch { return; }
+  const rows = d.locks || [];
+  $('#lk-panel').hidden = !rows.length;
+  if (!rows.length) return;
+  $('#lk-body').className = '';
+  $('#lk-body').innerHTML = rows.map(l => {
+    const r = l.rssi, n = r == null ? 0 : r >= -55 ? 4 : r >= -65 ? 3 : r >= -72 ? 2 : 1;
+    const cls = !l.online || r == null ? 'bad' : r < -72 ? 'weak' : '';
+    const bars = [4, 6, 8, 11].map((h, i) => `<i style="height:${h}px" class="${i < n ? 'on' : ''}"></i>`).join('');
+    const bat = l.battery == null ? '<span class="mut">battery –</span>'
+      : `<span class="${l.battery <= 15 ? 'crit-t' : l.battery <= 30 ? 'warn-t' : ''}">🔋 ${l.battery}%</span>`;
+    const stuck = l.best_rssi != null && r != null && l.best_rssi - r >= 12 && l.best_ap !== l.ap;
+    const state = l.state ? ` · ${esc(l.state)}` : '';
+    return `<div class="lk ${cls}" title="${esc(l.mac)} · ${esc(l.ip || '')} · ${esc(l.ssid || '')} ${esc(l.band || '')}">
+      <div class="top"><b>${esc(l.name)}${state}</b>${bat}</div>
+      <div class="sub"><span class="bars">${bars}</span>${!l.online ? '<span class="crit-t">offline</span> · ' : ''}${r ?? '–'} dBm${l.snr != null ? ' · SNR ' + l.snr : ''} · ${esc(l.ap || '?')}</div>
+      ${stuck ? `<div class="sub warn-t">stuck: ${esc(l.best_ap)} hears it at ${l.best_rssi} dBm</div>` : ''}</div>`;
+  }).join('');
+  $('#lk-meta').textContent = d.ha === 'ok' ? '' : d.ha === 'off' ? 'battery: add ha_token' : 'battery: ' + d.ha;
+}
+
 // network + LAN
 async function loadNet() {
   let n; try { n = await getJSON('/api/network'); } catch { return; }
@@ -1272,9 +1303,9 @@ document.addEventListener('click', async e => {
   setTimeout(loadStatus, b.dataset.act === 'restart' ? 3000 : 800);
 });
 
-loadWeather(); loadHealth(); loadNet(); loadBacklight(); loadTemps(); loadPower(); loadUps(); loadUpdates(); loadSC(); loadPkgs();
+loadWeather(); loadHealth(); loadNet(); loadBacklight(); loadTemps(); loadLocks(); loadPower(); loadUps(); loadUpdates(); loadSC(); loadPkgs();
 setInterval(loadWeather, 600000); setInterval(loadHealth, 5000); setInterval(loadNet, 30000);
-setInterval(loadBacklight, 15000); setInterval(loadTemps, 30000); setInterval(loadPower, 10000); setInterval(loadUps, 5000); setInterval(loadUpdates, 600000); setInterval(loadSC, 300000);
+setInterval(loadBacklight, 15000); setInterval(loadTemps, 30000); setInterval(loadLocks, 30000); setInterval(loadPower, 10000); setInterval(loadUps, 5000); setInterval(loadUpdates, 600000); setInterval(loadSC, 300000);
 
 let newsFirst = true;
 async function loadNews() { try { newsData = await (await fetch('/api/news')).json(); ttyChannel(newsFirst); newsFirst = false; } catch {} }
