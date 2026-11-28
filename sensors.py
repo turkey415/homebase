@@ -36,7 +36,8 @@ def _shelly(dev):
                     "src": "shelly", "host": host, "up": True, "f": _f(v["tC"]), "c": round(v["tC"], 1),
                     "rh": hums[i] if i < len(hums) else None,
                     "v": volts[i] if i < len(volts) else None,
-                    "battery": (st.get("devicepower:0") or {}).get("battery", {}).get("percent")})
+                    "battery": None if (st.get("devicepower:0") or {}).get("external", {}).get("present")
+                    else (st.get("devicepower:0") or {}).get("battery", {}).get("percent")})
     if not out:
         out.append({"name": dev.get("name", host), "src": "shelly", "host": host, "up": True, "error": "no temperature probe"})
     return out
@@ -64,7 +65,9 @@ def _ha(cfg, token):
         stem = eid[len("sensor."):].rsplit("_temperature", 1)[0]
         hum = by_id.get(f"sensor.{stem}_humidity", {}).get("state")
         bat = by_id.get(f"sensor.{stem}_battery", {}).get("state")
-        name = a.get("friendly_name", eid)
+        if by_id.get(f"binary_sensor.{stem}_external_power", {}).get("state") == "on":
+            bat = None  # USB-powered H&T reports 0 % with no batteries in
+        name = (cfg.get("names") or {}).get(eid) or a.get("friendly_name", eid)
         out.append({"name": name[:-12] if name.endswith(" Temperature") else name, "src": "ha", "id": eid, "up": True,
                     "f": _f(c), "c": round(c, 1), "rh": _num(hum), "battery": _num(bat), "t": s.get("last_updated")})
     return out
