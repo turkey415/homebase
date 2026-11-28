@@ -167,8 +167,17 @@ class Power:
                 if house_v and r.get("v") is not None and abs(r["v"] - house_v) > 6:
                     r["v_odd"] = True
             meters.sort(key=lambda r: -(r.get("a") or 0))
-            return {"meters": meters, "down": down, "house_v": house_v, "total_a": round(sum(r.get("a") or 0 for r in meters), 2),
-                    "total_w": round(sum(max(0, r.get("w") or 0) for r in meters)), "scanning": _scan["running"], "scanned": _scan["t"]}
+            # a meter plugged into another meter (settings.power.fed_by: child mac -> parent mac) is already inside the parent's
+            # reading, so it is shown under the parent and left out of the totals. If the parent isn't answering, it counts alone.
+            fed_by = {str(k).lower(): str(v).lower() for k, v in (cfg.get("fed_by") or {}).items()}
+            live = {r["mac"] for r in meters}
+            for r in meters:
+                p = fed_by.get(r["mac"])
+                if p and p != r["mac"] and p in live:
+                    r["fed_by"] = p
+            top = [r for r in meters if not r.get("fed_by")]
+            return {"meters": meters, "down": down, "house_v": house_v, "total_a": round(sum(r.get("a") or 0 for r in top), 2),
+                    "total_w": round(sum(max(0, r.get("w") or 0) for r in top)), "scanning": _scan["running"], "scanned": _scan["t"]}
         return cached("power", 10, fetch)
 
     # ---------- history: sampled once a minute whether or not the page is open ----------
@@ -208,6 +217,30 @@ class Power:
             out.setdefault(int(t // bucket_s * bucket_s), []).append((v, a))
         return [[b, round(min(x[0] for x in xs), 1), round(sum(x[0] for x in xs) / len(xs), 1), round(max(x[0] for x in xs), 1),
                  round(sum(x[1] for x in xs) / len(xs), 2)] for b, xs in sorted(out.items())]
+
+    def set_parent(self, mac, parent, conf_file):
+        """Record that `mac` is plugged into the meter `parent` (None = into the wall). Saved in settings.json power.fed_by."""
+        mac, parent = mac.lower(), (parent or "").lower() or None
+        if mac not in self.devs or (parent and (parent not in self.devs or parent == mac)):
+            raise KeyError(mac)
+        data = json.loads(conf_file.read_text()) if conf_file.exists() else {}
+        fb = data.setdefault("power", {}).setdefault("fed_by", {})
+        # no loops: walking up from the new parent must not reach this meter
+        p = parent
+        while p:
+            if p == mac:
+                raise ValueError("that would make a loop")
+            p = fb.get(p)
+        if parent:
+            fb[mac] = parent
+        else:
+            fb.pop(mac, None)
+        tmp = conf_file.with_suffix(".tmp")
+        tmp.write_text(json.dumps(data, indent=2) + "\n")
+        tmp.replace(conf_file)
+        from feeds import _cache, _lock as flock
+        with flock:
+            _cache.pop("power", None)
 
     def rename(self, mac, name):
         with _lock:

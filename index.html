@@ -375,7 +375,7 @@ td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow
 .pw-small { flex: 3 1 520px; min-width: 0; columns: 240px; column-gap: 10px; margin-bottom: -10px; }
 .pw-small .pw-room { break-inside: avoid; margin-bottom: 10px; }
 .pw-big:empty { display: none; }
-.pw-room.big .pw-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 22px; }
+.pw-room.big .pw-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 22px; align-items: start; }
 @media (max-width: 760px) { .pw-room.big .pw-list { grid-template-columns: 1fr; } }
 .pw-room { min-width: 0;  border: 1px solid var(--line); border-left: 3px solid #3a3f46; border-radius: 8px; padding: 6px 10px 5px; background: rgba(0,0,0,.18); }
 .pw-room.live { border-left-color: #f4a92a; }
@@ -400,6 +400,14 @@ td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow
 .pw input { flex: 1; min-width: 0; font: inherit; background: #0c0e10; color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
 .pw-tot { display: inline-flex; gap: 14px; white-space: nowrap; font-size: 12px; color: var(--text-2); text-transform: none; letter-spacing: 0; }
 .pw-tot b { color: var(--text); font-variant-numeric: tabular-nums; }
+.pw .fb { flex: none; align-self: center; background: none; border: 0; padding: 0 2px; color: var(--muted); font-size: 11px; cursor: pointer; opacity: 0; }
+.pw:hover .fb, .pw .fb:focus-visible { opacity: 1; }
+.pw select { flex: 1; min-width: 0; font: inherit; font-size: 11.5px; background: #0c0e10; color: var(--text); border: 1px solid var(--line); border-radius: 4px; }
+/* meters plugged into another meter sit under it; their amps are already in the parent's reading */
+.pw-sub { margin: 0 0 2px 5px; padding-left: 9px; border-left: 1px dashed #4a5058; break-inside: avoid; }
+.pw-sub .pw { font-size: 12px; } .pw-sub .pw .amp { font-size: 13px; font-weight: 500; }
+.pw.rest .nm { font-style: italic; color: var(--muted); cursor: default; }
+.pw-grp { break-inside: avoid; }
 .pw-idle { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
 .pw-idle summary { cursor: pointer; }
 /* updates / holds */
@@ -1049,25 +1057,37 @@ async function loadPower() {
   $('#pw-body').className = '';
   if (!m.length) { $('#pw-body').innerHTML = `<span class="mut">${d.scanning || !d.scanned ? 'Looking for Shellys on the LAN…' : 'No Shellys that measure current found.'}</span>`; return; }
   const ampOf = r => r.a != null ? r.a : (r.w != null && d.house_v ? r.w / d.house_v : 0);
+  const kids = {};
+  for (const r of m) if (r.fed_by) (kids[r.fed_by] ||= []).push(r);
   const row = r => {
-    const tip = esc([r.name, r.room, r.model, r.host, r.mac, r.v != null ? r.v.toFixed(1) + ' V' + (r.v_odd ? ' (off from the house voltage: meter may need calibrating)' : '') : '', r.kwh != null ? r.kwh + ' kWh total' : '', 'click the name to rename it on the device'].filter(Boolean).join(' · '));
+    const par = r.fed_by && m.find(x => x.mac === r.fed_by);
+    const tip = esc([r.name, r.room, r.model, r.host, r.mac, r.v != null ? r.v.toFixed(1) + ' V' + (r.v_odd ? ' (off from the house voltage: meter may need calibrating)' : '') : '', r.kwh != null ? r.kwh + ' kWh total' : '', par ? `plugged into ${par.name} (already counted in its reading)` : '', 'click the name to rename it on the device'].filter(Boolean).join(' · '));
     const a = ampOf(r), busy = (r.a || 0) >= 0.02 || (r.w || 0) >= 2;
     return `<div class="pw ${busy ? '' : 'idle'}" title="${tip}"><span class="dt ${r.on ? 'on' : ''}"></span><span class="nm ${r.named ? '' : 'raw'}" data-pwmac="${esc(r.mac)}" data-pwname="${r.named && !r.cloud_name ? esc(r.name) : ''}">${esc(r.name)}${r.v_odd ? ' <span class="warn-t">⚠</span>' : ''}</span>
-      <span class="amp ${a >= 10 ? 'hi' : ''}">${a.toFixed(2)}<sup>A</sup></span><span class="wt">${r.w != null ? Math.round(r.w) + ' W' : ''}</span></div>`;
+      <button class="fb" data-pwfb="${esc(r.mac)}" title="Plugged into…" aria-label="Set what ${esc(r.name)} is plugged into">⤷</button><span class="amp ${a >= 10 ? 'hi' : ''}">${a.toFixed(2)}<sup>A</sup></span><span class="wt">${r.w != null ? Math.round(r.w) + ' W' : ''}</span></div>`;
   };
-  // one box per room, the busiest room first; inside a room, the biggest draw first
+  // a meter with meters plugged into it: its row, then theirs indented, then what's left over (not on any meter of its own)
+  const tree = r => {
+    const ks = (kids[r.mac] || []).sort((x, y) => ampOf(y) - ampOf(x));
+    if (!ks.length) return row(r);
+    const ra = Math.max(0, ampOf(r) - ks.reduce((t, k) => t + ampOf(k), 0)), rw = r.w != null ? Math.max(0, r.w - ks.reduce((t, k) => t + Math.max(0, k.w || 0), 0)) : null;
+    return `<div class="pw-grp">${row(r)}<div class="pw-sub">${ks.map(tree).join('')}
+      <div class="pw rest ${ra >= 0.02 ? '' : 'idle'}" title="${esc(r.name)} minus the meters plugged into it"><span class="dt"></span><span class="nm">other / unmetered</span><span class="amp">${ra.toFixed(2)}<sup>A</sup></span><span class="wt">${rw != null ? Math.round(rw) + ' W' : ''}</span></div></div></div>`;
+  };
+  const count = r => 1 + (kids[r.mac] || []).reduce((t, k) => t + count(k), 0);
+  // one box per room, the busiest room first; inside a room, the biggest draw first. Room totals count only the top meters.
   const rooms = {};
-  for (const r of m) (rooms[r.room || 'No room'] ||= []).push(r);
-  const list = Object.entries(rooms).map(([name, rs]) => ({name, rs, a: rs.reduce((t, r) => t + ampOf(r), 0), w: rs.reduce((t, r) => t + Math.max(0, r.w || 0), 0)}))
+  for (const r of m) if (!r.fed_by) (rooms[r.room || 'No room'] ||= []).push(r);
+  const list = Object.entries(rooms).map(([name, rs]) => ({name, rs, n: rs.reduce((t, r) => t + count(r), 0), a: rs.reduce((t, r) => t + ampOf(r), 0), w: rs.reduce((t, r) => t + Math.max(0, r.w || 0), 0)}))
     .sort((x, y) => (x.name === 'No room') - (y.name === 'No room') || y.a - x.a || x.name.localeCompare(y.name));
-  const box = g => `<div class="pw-room ${g.a >= 0.02 ? 'live' : ''} ${g.rs.length > 6 ? 'big' : ''}">
-      <div class="pw-rh"><b>${esc(g.name)}</b><span title="${g.rs.length} meter${g.rs.length === 1 ? '' : 's'}">${g.a.toFixed(2)} A<i>${Math.round(g.w)} W</i></span></div>
-      <div class="pw-list">${g.rs.sort((x, y) => ampOf(y) - ampOf(x)).map(row).join('')}</div></div>`;
-  const bigs = list.filter(g => g.rs.length > 6), smalls = list.filter(g => g.rs.length <= 6);
+  const box = g => `<div class="pw-room ${g.a >= 0.02 ? 'live' : ''} ${g.n > 6 ? 'big' : ''}">
+      <div class="pw-rh"><b>${esc(g.name)}</b><span title="${g.n} meter${g.n === 1 ? '' : 's'}">${g.a.toFixed(2)} A<i>${Math.round(g.w)} W</i></span></div>
+      <div class="pw-list">${g.rs.sort((x, y) => ampOf(y) - ampOf(x)).map(tree).join('')}</div></div>`;
+  const bigs = list.filter(g => g.n > 6), smalls = list.filter(g => g.n <= 6);
   $('#pw-body').innerHTML = `<div class="pw-rooms"><div class="pw-big">${bigs.map(box).join('')}</div><div class="pw-small">${smalls.map(box).join('')}</div></div>` +
     ((d.down || []).length ? `<div class="pw-idle warn-t">${d.down.length} not answering: ${d.down.map(x => esc(x.host)).join(', ')}</div>` : '');
-  PW_HIST = d.hist || [];
-  $('#pw-meta').innerHTML = `<span class="pw-head">${spark('v', 'House V')}${spark('a', 'Total A')}<span class="pw-tot"><span>Total <b>${d.total_a.toFixed(2)} A</b></span><span><b>${d.total_w}</b> W</span><span>House <b>${d.house_v != null ? d.house_v.toFixed(1) : '—'} V</b></span><span>${m.length} meters</span></span></span>`;
+  PW_HIST = d.hist || []; PW_LAST = m;
+  $('#pw-meta').innerHTML = `<span class="pw-head">${spark('v', 'House V')}${spark('a', 'Total A')}<span class="pw-tot"><span>Total <b>${d.total_a.toFixed(2)} A</b></span><span><b>${d.total_w}</b> W</span><span>House <b>${d.house_v != null ? d.house_v.toFixed(1) : '—'} V</b></span><span title="Meters plugged into another meter are counted once, in that meter">${m.length} meters</span></span></span>`;
 }
 // 24 h sparklines for the Power header: voltage (min–max band + average line) and total current, each on its own scale
 let PW_HIST = [];
@@ -1100,7 +1120,28 @@ $('#pw-meta').addEventListener('mouseout', e => {
   const svg = e.target.closest('svg[data-spk]'); if (!svg || svg.contains(e.relatedTarget)) return;
   svg.querySelector('.xh').setAttribute('opacity', '0'); const rd = $(`[data-spkrd="${svg.dataset.spk}"]`); rd.textContent = rd.dataset.def;
 });
+let PW_LAST = [];
 $('#pw-body').addEventListener('click', e => {
+  const fb = e.target.closest('[data-pwfb]');
+  if (fb && !pwEditing) {
+    pwEditing = true;
+    const mac = fb.dataset.pwfb, me = PW_LAST.find(r => r.mac === mac) || {};
+    const sel = document.createElement('select');
+    sel.setAttribute('aria-label', 'Plugged into');
+    sel.innerHTML = `<option value="">Plugged into: the wall</option>` + PW_LAST.filter(r => r.mac !== mac).sort((x, y) => x.name.localeCompare(y.name))
+      .map(r => `<option value="${esc(r.mac)}" ${me.fed_by === r.mac ? 'selected' : ''}>Plugged into: ${esc(r.name)}</option>`).join('');
+    const nm = fb.parentElement.querySelector('.nm'); nm.replaceWith(sel); fb.remove(); sel.focus();
+    const done = async save => {
+      if (!pwEditing) return;
+      pwEditing = false;
+      if (save && sel.value !== (me.fed_by || '')) { try { await post('/api/power/parent', {mac, parent: sel.value || null}); } catch {} }
+      loadPower();
+    };
+    sel.addEventListener('change', () => done(true));
+    sel.addEventListener('keydown', ev => { if (ev.key === 'Escape') done(false); });
+    sel.addEventListener('blur', () => done(false));
+    return;
+  }
   const n = e.target.closest('[data-pwmac]');
   if (!n || pwEditing) return;
   pwEditing = true;

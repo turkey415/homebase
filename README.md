@@ -8,7 +8,8 @@ status, TV backlight controls (WLED + HyperHDR), updates waiting and held-back
 packages (dnf excludes, flatpak masks), Star Citizen server status and last
 session, package tracking links, house temperatures (Shelly sensors, Home Assistant)
 and a Power panel: every Shelly plug and 1PM relay on the LAN by room, with 24 h
-voltage and current sparklines, plus a UPS strip read from NUT (status, charge,
+voltage and current sparklines (a meter plugged into another meter, set with the
+⤷ button on its row, sits under that meter and is counted once), plus a UPS strip read from NUT (status, charge,
 runtime, past outages). All clocks are 24-hour.
 
 The emergency board has a **World Watch** tile that opens `/alerts`: one list from

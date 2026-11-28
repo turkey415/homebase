@@ -33,7 +33,7 @@ import system
 import ups
 import watch
 
-__version__ = "0.12.0"
+__version__ = "0.13.0"
 
 HERE = Path(__file__).resolve().parent
 WINDOWS = os.name == "nt"
@@ -729,6 +729,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/start":
                 app = next(a for a in load("apps.json") if a["id"] == data.get("id") and a.get("start"))
                 start_app(app)
+                return self.send(200, {"ok": True})
+            if path == "/api/power/parent":
+                POWER.set_parent(str(data.get("mac", "")), data.get("parent"), CONF / "settings.json")
                 return self.send(200, {"ok": True})
             if path == "/api/power/name":
                 POWER.rename(str(data.get("mac", "")).lower(), data.get("name"))
