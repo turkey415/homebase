@@ -95,7 +95,46 @@ def _disks():
     return out
 
 
-def health():
+_FAN_HIST = {}       # key -> [(t, rpm)], last 10 min, sampled whenever the page polls
+_FAN_SEEN = set()    # fans that have spun since homebase started (a stopped one still shows)
+
+
+def _fans(names):
+    """Motherboard fans from hwmon (MSI boards need `nct6683 force=1`).
+    names: {"nct6687/fan1": "CPU", ...} from settings.json fans."""
+    out, now = [], time.time()
+    for d in sorted(Path("/sys/class/hwmon").glob("hwmon*")):
+        try:
+            chip = (d / "name").read_text().strip()
+        except OSError:
+            continue
+        for f in sorted(d.glob("fan*_input"), key=lambda x: int(re.sub(r"\D", "", x.name.split("_")[0]))):
+            fan = f.name.split("_")[0]
+            key = f"{chip}/{fan}"
+            try:
+                rpm = int(f.read_text())
+            except (OSError, ValueError):
+                continue
+            if rpm > 0:
+                _FAN_SEEN.add(key)
+            if key not in _FAN_SEEN or key in names and names[key] is None:
+                continue
+            h = _FAN_HIST.setdefault(key, [])
+            h.append((now, rpm))
+            while h and h[0][0] < now - 600:
+                h.pop(0)
+            label = ""
+            try:
+                label = (d / f"{fan}_label").read_text().strip()
+            except OSError:
+                pass
+            rs = [r for _, r in h]
+            out.append({"key": key, "name": names.get(key) or label or fan.replace("fan", "Fan "),
+                        "rpm": rpm, "min": min(rs), "max": max(rs), "hist": rs[-120:]})
+    return out
+
+
+def health(fan_names=None):
     if WINDOWS:
         return {"supported": False}
     mem = {}
@@ -110,7 +149,8 @@ def health():
     return {"supported": True, "cpu": _cpu_pct(), "cpu_temp": _hwmon_temp({"k10temp", "coretemp", "zenpower"}),
             "load": round(load, 2), "cores": os.cpu_count(), "ram_total": mem.get("MemTotal"),
             "ram_used": mem.get("MemTotal", 0) - mem.get("MemAvailable", 0),
-            "nvme_temp": _hwmon_temp({"nvme"}), "gpus": _gpu(), "disks": _disks(), "uptime": up}
+            "nvme_temp": _hwmon_temp({"nvme"}), "gpus": _gpu(), "disks": _disks(), "uptime": up,
+            "fans": _fans(fan_names or {})}
 
 
 # ---------- network ----------

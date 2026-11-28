@@ -656,7 +656,7 @@ class Handler(BaseHTTPRequestHandler):
         q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
         s = load("settings.json")
         if path == "/api/health":
-            return self.send(200, system.health())
+            return self.send(200, system.health(s.get("fans", {})))
         if path == "/api/network":
             return self.send(200, {**system.network(), **system.lan(load("apps.json"), s.get("lan_devices", []))})
         if path == "/api/updates":

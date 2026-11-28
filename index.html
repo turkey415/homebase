@@ -328,6 +328,14 @@ td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow
 .meter .top span:last-child { color: var(--text-2); white-space: nowrap; }
 .meter .bar { height: 5px; background: var(--raised); border-radius: 3px; overflow: hidden; margin-top: 3px; }
 .meter .bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width .6s; }
+.fans { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 4px 10px; margin: 4px 0 6px; }
+.fan { font-size: 12px; min-width: 0; }
+.fan .top { display: flex; justify-content: space-between; gap: 6px; }
+.fan .top span:last-child { color: var(--text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fan svg { display: block; width: 100%; height: 14px; margin-top: 1px; }
+.fan svg polyline { fill: none; stroke: var(--accent); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.fan.swing svg polyline { stroke: var(--warn); }
+.fan .rng { font-size: 10.5px; color: var(--muted); }
 .meter .bar i.warn { background: var(--warn); } .meter .bar i.crit { background: var(--crit); }
 /* network */
 .ip { font-size: 17px; font-weight: 600; cursor: pointer; } .ip:hover { color: #7fb4f0; }
@@ -950,8 +958,19 @@ async function loadHealth() {
   if (!h.supported) { $('#hl-body').textContent = 'Not available on this system.'; return; }
   let out = meter(`CPU · ${h.cores} threads`, h.cpu, `${h.cpu ?? '–'}% · <span class="${tcls(h.cpu_temp, 80, 90)}-t">${h.cpu_temp ?? '–'}°C</span>`, tcls(h.cpu_temp, 80, 90));
   for (const g of h.gpus || []) {
-    out += meter(`GPU · ${esc(g.name)}`, g.util, `${g.util ?? '–'}% · <span class="${tcls(g.temp, 78, 87)}-t">${g.temp ?? '–'}°C</span> · ${g.watts != null ? Math.round(g.watts) + ' W' : ''}`, tcls(g.temp, 78, 87));
+    out += meter(`GPU · ${esc(g.name)}`, g.util, `${g.util ?? '–'}% · <span class="${tcls(g.temp, 78, 87)}-t">${g.temp ?? '–'}°C</span> · ${g.watts != null ? Math.round(g.watts) + ' W' : ''}${g.fan != null ? ' · fan ' + g.fan + '%' : ''}`, tcls(g.temp, 78, 87));
     out += meter('VRAM', 100 * g.mem_used / g.mem_total, `${(g.mem_used / 1024).toFixed(1)} / ${(g.mem_total / 1024).toFixed(0)} GB`);
+  }
+  if ((h.fans || []).length) {
+    out += `<div class="fans">${h.fans.map(f => {
+      const hs = f.hist.length > 1 ? f.hist : [f.rpm, f.rpm], hi = Math.max(...hs, 1), lo = Math.min(...hs);
+      const pts = hs.map((r, i) => `${(100 * i / (hs.length - 1)).toFixed(1)},${(13 - 12 * (r - lo) / Math.max(1, hi - lo)).toFixed(1)}`).join(' ');
+      const swing = f.max - f.min > Math.max(300, 0.3 * f.max);
+      return `<div class="fan ${swing ? 'swing' : ''}" title="${esc(f.key)} · last 10 min ${f.min}–${f.max} rpm">
+        <div class="top"><span>${esc(f.name)}</span><span class="${f.rpm === 0 ? 'warn-t' : ''}">${f.rpm} rpm</span></div>
+        <svg viewBox="0 0 100 14" preserveAspectRatio="none"><polyline points="${pts}"/></svg>
+        <div class="rng">${f.min}–${f.max}</div></div>`;
+    }).join('')}</div>`;
   }
   out += meter('RAM', 100 * h.ram_used / h.ram_total, `${GB(h.ram_used)} / ${GB(h.ram_total)}`);
   for (const d of h.disks || []) {
