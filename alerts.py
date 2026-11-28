@@ -97,12 +97,13 @@ def _quakes(loc, radius_km):
         for f in d.get("features", []):
             p, (lon, lat, _depth) = f["properties"], f["geometry"]["coordinates"]
             q = {"mag": p.get("mag"), "place": p.get("place"), "t": (p.get("time") or 0) / 1000, "url": p.get("url"),
-                 "tsunami": bool(p.get("tsunami"))}
+                 "tsunami": bool(p.get("tsunami")), "sig": p.get("sig")}
             if loc:
                 q["km"] = round(_km(loc["lat"], loc["lon"], lat, lon))
                 if q["km"] <= radius_km:
                     near.append(q)
-            if (p.get("mag") or 0) >= 6.5 or p.get("alert") in ("orange", "red"):
+            # USGS significance >= 600 is their own "significant" bar: catches a felt M5 under a city, not an M5 at sea
+            if (p.get("mag") or 0) >= 6.5 or p.get("alert") in ("orange", "red") or (p.get("sig") or 0) >= 600:
                 big.append(q)
         near.sort(key=lambda q: -(q["mag"] or 0))
         big.sort(key=lambda q: -(q["mag"] or 0))
