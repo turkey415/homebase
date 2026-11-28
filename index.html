@@ -293,7 +293,7 @@ td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow
 .lamp.on { background: radial-gradient(circle at 35% 35%, #ffb3a1, #e1341f 55%, #8a150a); box-shadow: 0 0 10px #ff3b22; animation: lampb .5s steps(1) infinite; }
 @keyframes lampb { 50% { filter: brightness(.6); } }
 /* station row + lower row: plain instrument panels */
-.station { display: grid; grid-template-columns: 1.15fr 1fr 1fr 0.8fr; gap: 12px; margin-bottom: 22px; align-items: stretch; }
+.station { display: grid; grid-template-columns: 0.95fr 0.95fr 1fr 1.4fr; gap: 12px; margin-bottom: 22px; align-items: stretch; }
 .three { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 14px; margin-bottom: 30px; align-items: start; }
 @media (max-width: 1250px) { .station { grid-template-columns: 1fr 1fr; } .three { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 760px) { .station, .three { grid-template-columns: 1fr; } }
@@ -326,6 +326,7 @@ td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow
 .meter { margin: 5px 0 7px; }
 .meter .top { display: flex; justify-content: space-between; font-size: 12px; gap: 8px; }
 .meter .top span:last-child { color: var(--text-2); white-space: nowrap; }
+.meter .top span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .meter .bar { height: 5px; background: var(--raised); border-radius: 3px; overflow: hidden; margin-top: 3px; }
 .meter .bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width .6s; }
 .fans { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 4px 10px; margin: 4px 0 6px; }
@@ -346,7 +347,7 @@ td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow
 .meter .bar i.warn { background: var(--warn); } .meter .bar i.crit { background: var(--crit); }
 /* network */
 .ip { font-size: 17px; font-weight: 600; cursor: pointer; } .ip:hover { color: #7fb4f0; }
-.lan { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 4px 10px; margin-top: 6px; }
+.lan { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 4px 10px; margin-top: 6px; }
 .lan a, .lan span { display: flex; align-items: center; gap: 6px; font-size: 11.5px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lan .d { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--crit); }
 .lan .d.on { background: var(--good); box-shadow: 0 0 7px var(--good); }
@@ -359,6 +360,10 @@ td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow
 .bri { width: 100%; margin-top: 10px; accent-color: #f4a92a; }
 /* house temps */
 .stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.stack.quad { display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "bl lk" "ht ht"; align-content: start; }
+.stack.quad > :nth-child(1) { grid-area: bl; } .stack.quad > :nth-child(2) { grid-area: ht; } .stack.quad > :nth-child(3) { grid-area: lk; }
+.stack.quad > [hidden] + * , .stack.quad:has(> [hidden]) { grid-template-areas: "bl ht"; }
+@media (max-width: 1250px) { .stack.quad { grid-template-columns: 1fr; grid-template-areas: "bl" "ht" "lk"; } }
 .ht { display: flex; align-items: baseline; gap: 8px; padding: 3px 0; font-size: 12.5px; }
 .ht .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
 .ht .tf { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -502,7 +507,7 @@ dialog#logdlg::backdrop { background: rgba(0,0,0,.6); }
     <div class="panel" id="wx"><div class="ph">Weather<span class="rule"></span><span class="meta" id="wx-meta"></span></div><div id="wx-body" class="mut">loading…</div></div>
     <div class="panel"><div class="ph">PC health<span class="rule"></span><span class="meta" id="hl-meta"></span></div><div id="hl-body" class="mut">loading…</div></div>
     <div class="panel"><div class="ph">Network<span class="rule"></span><a class="meta" href="http://127.0.0.1:8520">Perf-Deck ↗</a></div><div id="net-body" class="mut">loading…</div></div>
-    <div class="stack">
+    <div class="stack quad">
       <div class="panel"><div class="ph">TV backlight<span class="rule"></span><a class="meta" id="bl-link" href="#">WLED ↗</a></div><div id="bl-body" class="mut">loading…</div></div>
       <div class="panel"><div class="ph">House temps<span class="rule"></span><span class="meta" id="ht-meta"></span></div><div id="ht-body" class="mut">loading…</div></div>
       <div class="panel" id="lk-panel" hidden><div class="ph">Locks<span class="rule"></span><span class="meta" id="lk-meta"></span></div><div id="lk-body" class="mut">loading…</div></div>
@@ -966,7 +971,7 @@ async function loadHealth() {
   if (!h.supported) { $('#hl-body').textContent = 'Not available on this system.'; return; }
   let out = meter(`CPU · ${h.cores} threads`, h.cpu, `${h.cpu ?? '–'}% · <span class="${tcls(h.cpu_temp, 80, 90)}-t">${h.cpu_temp ?? '–'}°C</span>`, tcls(h.cpu_temp, 80, 90));
   for (const g of h.gpus || []) {
-    out += meter(`GPU · ${esc(g.name)}`, g.util, `${g.util ?? '–'}% · <span class="${tcls(g.temp, 78, 87)}-t">${g.temp ?? '–'}°C</span> · ${g.watts != null ? Math.round(g.watts) + ' W' : ''}${g.fan != null ? ' · fan ' + g.fan + '%' : ''}`, tcls(g.temp, 78, 87));
+    out += meter(`GPU ${esc(g.name.replace(/^(RTX|GTX) /, ''))}`, g.util, `${g.util ?? '–'}% · <span class="${tcls(g.temp, 78, 87)}-t">${g.temp != null ? Math.round(g.temp) : '–'}°C</span> · ${g.watts != null ? Math.round(g.watts) + ' W' : ''}${g.fan != null ? ' · fan ' + g.fan + '%' : ''}`, tcls(g.temp, 78, 87));
     out += meter('VRAM', 100 * g.mem_used / g.mem_total, `${(g.mem_used / 1024).toFixed(1)} / ${(g.mem_total / 1024).toFixed(0)} GB`);
   }
   if ((h.fans || []).length) {
@@ -1004,10 +1009,10 @@ async function loadLocks() {
     const bat = l.battery == null ? '<span class="mut">battery –</span>'
       : `<span class="${l.battery <= 15 ? 'crit-t' : l.battery <= 30 ? 'warn-t' : ''}">🔋 ${l.battery}%</span>`;
     const stuck = l.best_rssi != null && r != null && l.best_rssi - r >= 12 && l.best_ap !== l.ap;
-    const state = l.state ? ` · ${esc(l.state)}` : '';
-    return `<div class="lk ${cls}" title="${esc(l.mac)} · ${esc(l.ip || '')} · ${esc(l.ssid || '')} ${esc(l.band || '')}">
-      <div class="top"><b>${esc(l.name)}${state}</b>${bat}</div>
-      <div class="sub"><span class="bars">${bars}</span>${!l.online ? '<span class="crit-t">offline</span> · ' : ''}${r ?? '–'} dBm${l.snr != null ? ' · SNR ' + l.snr : ''} · ${esc(l.ap || '?')}</div>
+    const state = l.state ? `<span class="${l.state === 'locked' ? 'ok-t' : l.state === 'unlocked' || l.jammed ? 'warn-t' : ''}">${esc(l.state)}</span> · ` : '';
+    return `<div class="lk ${cls}" title="SNR ${l.snr ?? '–'} · ${esc(l.mac)} · ${esc(l.ip || '')} · ${esc(l.ssid || '')} ${esc(l.band || '')}">
+      <div class="top"><b>${esc(l.name)}</b>${bat}</div>
+      <div class="sub">${state}<span class="bars">${bars}</span>${!l.online ? '<span class="crit-t">offline</span> · ' : ''}${r ?? '–'} dBm</div><div class="sub">on ${esc(l.ap || '?')}</div>
       ${stuck ? `<div class="sub warn-t">stuck: ${esc(l.best_ap)} hears it at ${l.best_rssi} dBm</div>` : ''}</div>`;
   }).join('');
   $('#lk-meta').textContent = d.ha === 'ok' ? '' : d.ha === 'off' ? 'battery: add ha_token' : 'battery: ' + d.ha;
