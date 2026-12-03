@@ -81,8 +81,9 @@ class Power:
                 _scan.update(running=False, t=time.time())
 
     def _maybe_scan(self, cfg, force=False):
-        if force or time.time() - _scan["t"] > cfg.get("rescan_s", 3600):
-            threading.Thread(target=self.scan, args=(cfg.get("subnet", "10.2.1.0/24"),), daemon=True).start()
+        subnet = cfg.get("subnet", "10.2.1.0/24")   # "" = don't look for Shellys at all
+        if subnet and (force or time.time() - _scan["t"] > cfg.get("rescan_s", 3600)):
+            threading.Thread(target=self.scan, args=(subnet,), daemon=True).start()
 
     # ---------- reading them ----------
     def _read_one(self, mac, d):
@@ -177,7 +178,8 @@ class Power:
                     r["fed_by"] = p
             top = [r for r in meters if not r.get("fed_by")]
             return {"meters": meters, "down": down, "house_v": house_v, "total_a": round(sum(r.get("a") or 0 for r in top), 2),
-                    "total_w": round(sum(max(0, r.get("w") or 0) for r in top)), "scanning": _scan["running"], "scanned": _scan["t"]}
+                    "total_w": round(sum(max(0, r.get("w") or 0) for r in top)), "scanning": _scan["running"], "scanned": _scan["t"],
+                    "off": not cfg.get("subnet", "10.2.1.0/24")}
         return cached("power", 10, fetch)
 
     # ---------- history: sampled once a minute whether or not the page is open ----------

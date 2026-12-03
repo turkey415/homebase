@@ -1110,7 +1110,7 @@ async function loadPower() {
   if (pwEditing) return;
   const m = d.meters || [];
   $('#pw-body').className = '';
-  if (!m.length) { $('#pw-body').innerHTML = `<span class="mut">${d.scanning || !d.scanned ? 'Looking for Shellys on the LAN…' : 'No Shellys that measure current found.'}</span>`; return; }
+  if (!m.length) { $('#pw-body').innerHTML = `<span class="mut">${d.off ? 'Set power.subnet in settings.json (for example "192.168.1.0/24") to find Shelly plugs and relays.' : d.scanning || !d.scanned ? 'Looking for Shellys on the LAN…' : 'No Shellys that measure current found.'}</span>`; return; }
   const ampOf = r => r.a != null ? r.a : (r.w != null && d.house_v ? r.w / d.house_v : 0);
   const kids = {};
   for (const r of m) if (r.fed_by) (kids[r.fed_by] ||= []).push(r);

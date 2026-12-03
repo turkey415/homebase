@@ -33,6 +33,15 @@ sudo ~/homebase/tools/firefox-newtab.sh    # optional: Firefox new tabs open hom
 
 ## Windows 10/11
 
+**Installer (easiest):** run `homebase-setup-<version>.exe`. It installs for the current user only
+(no admin) into `%LOCALAPPDATA%\Programs\homebase` with its own Python, adds Start menu (and optional
+desktop / start-at-sign-in) shortcuts, and is removed from Settings > Apps. It starts with clean
+settings (no LAN devices). Build it on Linux with `installer/build.sh` (needs `mingw32-nsis`,
+ImageMagick); the .exe lands in `installer/dist/`. It isn't code-signed, so SmartScreen asks first:
+**More info > Run anyway**.
+
+**By hand:**
+
 1. Install Python 3: `winget install Python.Python.3.13` (and Git: `winget install Git.Git` for the repo list).
 2. Clone the repo anywhere, for example `C:\Users\<you>\homebase`.
 3. In PowerShell, in that folder:
