@@ -34,7 +34,7 @@ import system
 import ups
 import watch
 
-__version__ = "0.15.0"
+__version__ = "0.16.0"
 
 HERE = Path(__file__).resolve().parent
 WINDOWS = os.name == "nt"
