@@ -34,7 +34,7 @@ import system
 import ups
 import watch
 
-__version__ = "0.14.0"
+__version__ = "0.15.0"
 
 HERE = Path(__file__).resolve().parent
 WINDOWS = os.name == "nt"
@@ -596,6 +596,36 @@ def service_action(unit, action, user):
 
 # ---------- web ----------
 
+# panels that need this house's hardware (Shellys, WLED, Schlage locks, Linux sensors);
+# a Windows install hides them unless settings.hide_panels says otherwise
+WIN_HIDE = ["health", "backlight", "locks", "power"]
+
+
+def page():
+    s = load("settings.json")
+    opts = {"hide": s.get("hide_panels", WIN_HIDE if WINDOWS else []),
+            "zipEdit": bool(s.get("zip_edit", WINDOWS))}
+    html = (HERE / "index.html").read_text(encoding="utf-8")
+    return html.replace("<script>", f"<script>window.HB = {json.dumps(opts)};</script>\n<script>", 1).encode()
+
+
+def set_zip(z):
+    """Save settings.alerts.zip (Weather card and the emergency board both read it)."""
+    z = str(z or "").strip()
+    if z and not (len(z) == 5 and z.isdigit()):
+        raise ValueError("ZIP must be 5 digits")
+    loc = alerts.where({"zip": z}) if z else None
+    if z and not loc:
+        raise ValueError(f"ZIP {z} not found")
+    path = CONF / "settings.json"
+    raw = json.loads(path.read_text()) if path.exists() else {}
+    a = raw.get("alerts") or dict(load("settings.json")["alerts"])
+    a["zip"] = z
+    a["state"] = ""        # the state comes from the ZIP
+    raw["alerts"] = a
+    save("settings.json", raw)
+    return {"zip": z, "place": (loc or {}).get("place", "")}
+
 def status():
     apps = load("apps.json")
     fut_apps = POOL.submit(lambda: list(POOL.map(app_status, apps)))
@@ -632,7 +662,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(403, {"error": "bad host"})
         path = urllib.parse.urlsplit(self.path).path
         if path == "/":
-            return self.send(200, (HERE / "index.html").read_bytes(), "text/html; charset=utf-8")
+            return self.send(200, page(), "text/html; charset=utf-8")
         if path == "/api/status":
             return self.send(200, status())
         if path == "/api/repos":
@@ -663,7 +693,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/updates":
             return self.send(200, {"updates": system.updates(), "holds": system.holds(s.get("hold_notes", {}))})
         if path == "/api/weather":
-            return self.send(200, extras.weather(alerts.where(s["alerts"])))
+            return self.send(200, {**extras.weather(alerts.where(s["alerts"])), "zip": s["alerts"].get("zip", "")})
         if path == "/api/sc":
             return self.send(200, extras.star_citizen(s.get("star_citizen", {})))
         if path == "/api/sclog":
@@ -761,6 +791,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(data, dict):
                     raise ValueError("expected an object")
                 return self.send(200, save_keys(data))
+            if path == "/api/zip":
+                return self.send(200, set_zip(data.get("zip")))
             if path == "/api/service":
                 service_action(data.get("unit"), data.get("action"), bool(data.get("user", True)))
                 return self.send(200, {"ok": True})

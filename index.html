@@ -363,6 +363,12 @@ td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow
 .stack.quad { display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "bl lk" "ht ht"; align-content: start; }
 .stack.quad > :nth-child(1) { grid-area: bl; } .stack.quad > :nth-child(2) { grid-area: ht; } .stack.quad > :nth-child(3) { grid-area: lk; }
 .stack.quad > [hidden] + * , .stack.quad:has(> [hidden]) { grid-template-areas: "bl ht"; }
+.station.lite { grid-template-columns: 1fr 1fr 1fr; }
+.station.lite .stack.quad { display: flex; }
+@media (max-width: 1250px) { .station.lite { grid-template-columns: 1fr 1fr; } }
+.zip-btn { cursor: pointer; background: none; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); font: inherit; padding: 0 6px; margin-left: 6px; }
+.zip-btn:hover { color: var(--text); }
+.zip-in { width: 62px; background: #0c0e10; border: 1px solid var(--line); border-radius: 5px; color: var(--text); font: inherit; padding: 0 5px; margin-left: 6px; }
 @media (max-width: 1250px) { .stack.quad { grid-template-columns: 1fr; grid-template-areas: "bl" "ht" "lk"; } }
 .ht { display: flex; align-items: baseline; gap: 8px; padding: 3px 0; font-size: 12.5px; }
 .ht .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
@@ -505,16 +511,16 @@ dialog#logdlg::backdrop { background: rgba(0,0,0,.6); }
 
   <div class="station">
     <div class="panel" id="wx"><div class="ph">Weather<span class="rule"></span><span class="meta" id="wx-meta"></span></div><div id="wx-body" class="mut">loading…</div></div>
-    <div class="panel"><div class="ph">PC health<span class="rule"></span><span class="meta" id="hl-meta"></span></div><div id="hl-body" class="mut">loading…</div></div>
+    <div class="panel" id="hl-panel"><div class="ph">PC health<span class="rule"></span><span class="meta" id="hl-meta"></span></div><div id="hl-body" class="mut">loading…</div></div>
     <div class="panel"><div class="ph">Network<span class="rule"></span><a class="meta" href="http://127.0.0.1:8520">Perf-Deck ↗</a></div><div id="net-body" class="mut">loading…</div></div>
     <div class="stack quad">
-      <div class="panel"><div class="ph">TV backlight<span class="rule"></span><a class="meta" id="bl-link" href="#">WLED ↗</a></div><div id="bl-body" class="mut">loading…</div></div>
+      <div class="panel" id="bl-panel"><div class="ph">TV backlight<span class="rule"></span><a class="meta" id="bl-link" href="#">WLED ↗</a></div><div id="bl-body" class="mut">loading…</div></div>
       <div class="panel"><div class="ph">House temps<span class="rule"></span><span class="meta" id="ht-meta"></span></div><div id="ht-body" class="mut">loading…</div></div>
       <div class="panel" id="lk-panel" hidden><div class="ph">Locks<span class="rule"></span><span class="meta" id="lk-meta"></span></div><div id="lk-body" class="mut">loading…</div></div>
     </div>
   </div>
 
-  <div class="panel pw-panel"><div class="ph">Power<span class="rule"></span><span class="meta" id="pw-meta"></span></div><div id="ups" hidden></div><div id="pw-body" class="mut">finding Shellys…</div></div>
+  <div class="panel pw-panel" id="pw-panel"><div class="ph">Power<span class="rule"></span><span class="meta" id="pw-meta"></span></div><div id="ups" hidden></div><div id="pw-body" class="mut">finding Shellys…</div></div>
 
   <div class="summary">
     <div class="tile"><div class="n" id="s-apps">–</div><div class="l">Apps up</div></div>
@@ -945,13 +951,41 @@ async function getJSON(u) { const r = await fetch(u); return r.json(); }
 function copy(text) { navigator.clipboard?.writeText(text).then(() => toast('Copied'), () => toast(text)); }
 
 // weather
+function wxMeta(w) {
+  const m = $('#wx-meta');
+  m.textContent = w.place || '';
+  if (!HB.zipEdit) return;
+  const b = document.createElement('button');
+  b.className = 'zip-btn'; b.title = 'Change ZIP code (Weather and the emergency board)';
+  b.textContent = w.zip ? `ZIP ${w.zip} ✎` : 'Set ZIP ✎';
+  b.onclick = () => {
+    const inp = document.createElement('input');
+    inp.className = 'zip-in'; inp.value = w.zip || ''; inp.maxLength = 5; inp.inputMode = 'numeric'; inp.placeholder = 'ZIP';
+    b.replaceWith(inp); inp.focus(); inp.select();
+    let done = false;
+    const finish = async save => {
+      if (done) return; done = true;
+      const z = inp.value.trim();
+      if (save && z !== (w.zip || '')) {
+        try { const r = await post('/api/zip', {zip: z}); toast(z ? `ZIP set: ${r.place || z}` : 'ZIP cleared'); }
+        catch (err) { toast('ZIP: ' + err.message); }
+        $('#wx-body').className = 'mut'; $('#wx-body').textContent = 'loading…';
+        loadEas();
+      }
+      loadWeather();
+    };
+    inp.onkeydown = e => { if (e.key === 'Enter') finish(true); if (e.key === 'Escape') finish(false); };
+    inp.onblur = () => finish(true);
+  };
+  m.append(b);
+}
 async function loadWeather() {
   let w; try { w = await getJSON('/api/weather'); } catch { return; }
-  if (w.error && !w.now) { $('#wx-body').textContent = w.error; return; }
+  if (w.error && !w.now) { wxMeta(w); $('#wx-body').className = 'mut'; $('#wx-body').textContent = HB.zipEdit && !w.zip ? 'Set your ZIP code ↑' : w.error; return; }
   const n = w.now || {}, hours = w.hours || [];
   const ic = hours[0]?.icon ? hours[0].icon.replace('size=small', 'size=medium') : '';
   const tmax = Math.max(...hours.map(h => h.temp)), tmin = Math.min(...hours.map(h => h.temp));
-  $('#wx-meta').textContent = w.place || '';
+  wxMeta(w);
   $('#wx-body').className = '';
   $('#wx-body').innerHTML = `<div class="wx-now">${ic ? `<img src="${esc(ic)}" alt="">` : ''}
       <div class="deg">${n.temp ?? '–'}<sup>°F</sup></div>
@@ -1308,9 +1342,15 @@ document.addEventListener('click', async e => {
   setTimeout(loadStatus, b.dataset.act === 'restart' ? 3000 : 800);
 });
 
-loadWeather(); loadHealth(); loadNet(); loadBacklight(); loadTemps(); loadLocks(); loadPower(); loadUps(); loadUpdates(); loadSC(); loadPkgs();
-setInterval(loadWeather, 600000); setInterval(loadHealth, 5000); setInterval(loadNet, 30000);
-setInterval(loadBacklight, 15000); setInterval(loadTemps, 30000); setInterval(loadLocks, 30000); setInterval(loadPower, 10000); setInterval(loadUps, 5000); setInterval(loadUpdates, 600000); setInterval(loadSC, 300000);
+const HB = window.HB || {hide: [], zipEdit: false};
+const shown = p => !HB.hide.includes(p);
+// panels hidden on this install (settings.hide_panels; a Windows install hides the house-hardware ones)
+for (const [p, id] of [['health', '#hl-panel'], ['backlight', '#bl-panel'], ['locks', '#lk-panel'], ['power', '#pw-panel']]) if (!shown(p)) $(id)?.remove();
+if (!shown('health') || !shown('backlight') && !shown('locks')) $('.station').classList.add('lite');
+function every(fn, ms, on = true) { if (on) { fn(); setInterval(fn, ms); } }
+every(loadWeather, 600000); every(loadHealth, 5000, shown('health')); every(loadNet, 30000);
+every(loadBacklight, 15000, shown('backlight')); every(loadTemps, 30000); every(loadLocks, 30000, shown('locks'));
+every(loadPower, 10000, shown('power')); every(loadUps, 5000, shown('power')); every(loadUpdates, 600000); every(loadSC, 300000); loadPkgs();
 
 let newsFirst = true;
 async function loadNews() { try { newsData = await (await fetch('/api/news')).json(); ttyChannel(newsFirst); newsFirst = false; } catch {} }
