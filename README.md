@@ -56,10 +56,10 @@ itself and any app card with `"proc"` (its .exe name) and `"start"`, with Start,
 and Restart buttons; "At login" means a shortcut of the same name is in the Startup
 folder. Windows services named in `windows_services` are listed view-only.
 
-On Windows the PC health, TV backlight, Locks and Power panels are hidden (they need this house's
-Linux sensors, WLED, Schlage locks and Shellys), and the Weather card has a ZIP button: the ZIP it
+On Windows the PC health, TV backlight, House temps, Locks and Power panels are hidden (they need this house's
+Linux sensors, WLED, Shelly/HA sensors, Schlage locks and Shellys), and the Weather card has a ZIP button: the ZIP it
 saves (`alerts.zip`) drives both the Weather card and the emergency board. Override with
-`"hide_panels": [...]` (any of `health`, `backlight`, `locks`, `power`) and `"zip_edit": true/false`
+`"hide_panels": [...]` (any of `health`, `backlight`, `locks`, `power`, `temps`) and `"zip_edit": true/false`
 in settings.json.
 
 ## Config

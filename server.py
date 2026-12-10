@@ -598,7 +598,7 @@ def service_action(unit, action, user):
 
 # panels that need this house's hardware (Shellys, WLED, Schlage locks, Linux sensors);
 # a Windows install hides them unless settings.hide_panels says otherwise
-WIN_HIDE = ["health", "backlight", "locks", "power"]
+WIN_HIDE = ["health", "backlight", "locks", "power", "temps"]
 
 
 def page():

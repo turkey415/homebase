@@ -365,6 +365,7 @@ td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow
 .stack.quad > [hidden] + * , .stack.quad:has(> [hidden]) { grid-template-areas: "bl ht"; }
 .station.lite { grid-template-columns: 1fr 1fr 1fr; }
 .station.lite .stack.quad { display: flex; }
+.station.lite.duo { grid-template-columns: 1fr 1fr; }
 @media (max-width: 1250px) { .station.lite { grid-template-columns: 1fr 1fr; } }
 .zip-btn { cursor: pointer; background: none; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); font: inherit; padding: 0 6px; margin-left: 6px; }
 .zip-btn:hover { color: var(--text); }
@@ -515,7 +516,7 @@ dialog#logdlg::backdrop { background: rgba(0,0,0,.6); }
     <div class="panel"><div class="ph">Network<span class="rule"></span><a class="meta" href="http://127.0.0.1:8520">Perf-Deck ↗</a></div><div id="net-body" class="mut">loading…</div></div>
     <div class="stack quad">
       <div class="panel" id="bl-panel"><div class="ph">TV backlight<span class="rule"></span><a class="meta" id="bl-link" href="#">WLED ↗</a></div><div id="bl-body" class="mut">loading…</div></div>
-      <div class="panel"><div class="ph">House temps<span class="rule"></span><span class="meta" id="ht-meta"></span></div><div id="ht-body" class="mut">loading…</div></div>
+      <div class="panel" id="ht-panel"><div class="ph">House temps<span class="rule"></span><span class="meta" id="ht-meta"></span></div><div id="ht-body" class="mut">loading…</div></div>
       <div class="panel" id="lk-panel" hidden><div class="ph">Locks<span class="rule"></span><span class="meta" id="lk-meta"></span></div><div id="lk-body" class="mut">loading…</div></div>
     </div>
   </div>
@@ -1345,11 +1346,12 @@ document.addEventListener('click', async e => {
 const HB = window.HB || {hide: [], zipEdit: false};
 const shown = p => !HB.hide.includes(p);
 // panels hidden on this install (settings.hide_panels; a Windows install hides the house-hardware ones)
-for (const [p, id] of [['health', '#hl-panel'], ['backlight', '#bl-panel'], ['locks', '#lk-panel'], ['power', '#pw-panel']]) if (!shown(p)) $(id)?.remove();
+for (const [p, id] of [['health', '#hl-panel'], ['backlight', '#bl-panel'], ['locks', '#lk-panel'], ['power', '#pw-panel'], ['temps', '#ht-panel']]) if (!shown(p)) $(id)?.remove();
+if (!$('.stack.quad > .panel')) { $('.stack.quad').remove(); $('.station').classList.add('duo'); }
 if (!shown('health') || !shown('backlight') && !shown('locks')) $('.station').classList.add('lite');
 function every(fn, ms, on = true) { if (on) { fn(); setInterval(fn, ms); } }
 every(loadWeather, 600000); every(loadHealth, 5000, shown('health')); every(loadNet, 30000);
-every(loadBacklight, 15000, shown('backlight')); every(loadTemps, 30000); every(loadLocks, 30000, shown('locks'));
+every(loadBacklight, 15000, shown('backlight')); every(loadTemps, 30000, shown('temps')); every(loadLocks, 30000, shown('locks'));
 every(loadPower, 10000, shown('power')); every(loadUps, 5000, shown('power')); every(loadUpdates, 600000); every(loadSC, 300000); loadPkgs();
 
 let newsFirst = true;
