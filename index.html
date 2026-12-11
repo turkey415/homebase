@@ -89,10 +89,12 @@ section { margin-bottom: 30px; }
               radial-gradient(closest-side at 85% 70%, rgba(213,81,129,.16), transparent),
               radial-gradient(closest-side at 40% 95%, rgba(25,158,112,.16), transparent); filter: blur(30px); }
 .dock > * { position: relative; z-index: 1; }
-.links { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: 10px; grid-auto-flow: dense; }
+/* groups wrap in centred rows; --cols is how many icon columns fit, and a group is as wide as --span of them */
+.links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 /* each group is a tile as wide as its icons, so short groups share a row.
    Styled as a ship console plate: brushed metal, corner screws, stencilled label. */
-.group { grid-column: span var(--span, 1); position: relative; min-width: 0; padding: 9px 7px 8px; border-radius: 10px;
+.group { flex: none; width: calc((100% - (var(--cols, 5) - 1) * 10px) / var(--cols, 5) * var(--span, 1) + (var(--span, 1) - 1) * 10px);
+  position: relative; min-width: 0; padding: 9px 7px 8px; border-radius: 10px;
   --screw: radial-gradient(circle at 50% 50%, #8a9099 0 1.2px, #3a3f46 1.6px 2.6px, transparent 3px);
   background:
     var(--screw) 5px 5px / 7px 7px no-repeat, var(--screw) calc(100% - 5px) 5px / 7px 7px no-repeat,
