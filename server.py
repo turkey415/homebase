@@ -26,6 +26,7 @@ from pathlib import Path
 import alerts
 import extras
 import feeds
+import history
 import keyed
 import power
 import sensors
@@ -105,6 +106,24 @@ def load(name):
     if name == "settings.json":   # new settings get their defaults
         data = {**json.loads((HERE / "defaults" / name).read_text()), **data}
     return data
+
+
+def browsed():
+    """Frequent and recent sites from this PC's browsers, minus your own links and apps."""
+    mine = [l["url"] for l in load("links.json")] + [a["url"] for a in load("apps.json") if a.get("url")]
+    return history.sites(load("settings.json").get("history", {}), mine)
+
+
+def hide_site(url, whole=False):
+    host = history.site(url, whole)
+    if not host:
+        raise ValueError("bad url")
+    path = CONF / "settings.json"   # edit the file itself, so defaults aren't written into it
+    raw = json.loads(path.read_text()) if path.exists() else {}
+    cfg = {**load("settings.json").get("history", {}), **raw.get("history", {})}
+    cfg["exclude"] = sorted(set(cfg.get("exclude", [])) | {host})
+    raw["history"] = cfg
+    save("settings.json", raw)
 
 
 def save(name, data):
@@ -669,6 +688,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, repos("refresh" in self.path))
         if path == "/api/links":
             return self.send(200, load("links.json"))
+        if path == "/api/history":
+            return self.send(200, browsed())
         if path == "/api/ticker":
             s = load("settings.json")
             return self.send(200, {"prices": feeds.prices(s["coins"]), "loops": feeds.trade_loops(s["trade"]),
@@ -727,7 +748,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/icon":
             u = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("u", [""])[0]
             known = {l["url"] for l in load("links.json")} | {a["url"] for a in load("apps.json")}
-            if u not in known:   # only icons for your own links and apps
+            known |= {x["url"] for g in browsed().values() for x in g}
+            if u not in known:   # only icons for your own links, apps and the sites you visit most
                 return self.send(404, {"error": "unknown"})
             hit = icon_for(u)
             if not hit:
@@ -764,6 +786,9 @@ class Handler(BaseHTTPRequestHandler):
                     links.append(row)
                 save("links.json", links)
                 return self.send(200, links)
+            if path == "/api/history/hide":
+                hide_site(str(data.get("url", "")), bool(data.get("whole")))
+                return self.send(200, browsed())
             if path == "/api/start":
                 app = next(a for a in load("apps.json") if a["id"] == data.get("id") and a.get("start"))
                 start_app(app)

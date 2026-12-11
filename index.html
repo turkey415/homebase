@@ -138,6 +138,12 @@ section { margin-bottom: 30px; }
 .link .x { display: none; position: absolute; top: -2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; border: 0; z-index: 3;
   background: var(--crit); color: #fff; font-size: 13px; line-height: 20px; cursor: pointer; padding: 0; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
 .editing .link .x { display: block; }
+.link .pin { display: none; position: absolute; top: -2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; border: 0; z-index: 3;
+  background: var(--ok, #199e70); color: #fff; font-size: 14px; line-height: 20px; cursor: pointer; padding: 0; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+.editing .link .pin { display: block; }
+/* groups filled from browser history: a blue lamp instead of green, and they don't take drops */
+.group.auto h3::before { background: #5aa9ff; box-shadow: 0 0 6px #5aa9ff; }
+.editing .group.auto .link { cursor: default; }
 .editing .link { cursor: grab; animation: jiggle .3s infinite alternate; }
 .editing .link:nth-child(2n) { animation-delay: .15s; }
 @keyframes jiggle { from { transform: rotate(-1.4deg); } to { transform: rotate(1.4deg); } }
@@ -708,6 +714,8 @@ $('#rescan').onclick = () => loadRepos(true).then(() => toast('Repos rescanned')
 
 // links
 let links = [];
+let browsed = {frequent: [], recent: []};   // from this PC's browser history, see history.py
+const AUTO = [['frequent', 'Frequent'], ['recent', 'Recent']];
 function renderLinks() {
   const groups = [...new Set(links.map(l => l.group || 'Links'))];
   $('#groups').innerHTML = groups.map(g => `<option value="${esc(g)}">`).join('');
@@ -721,9 +729,14 @@ function renderLinks() {
       return `<a class="link" href="${esc(l.url)}" data-i="${i}" draggable="false" title="${esc(l.name)}">
         <span class="ico" style="--glow:${hue(l.name)}">${esc(l.name[0]?.toUpperCase())}<img src="${esc(src)}" alt="" onload="iconLoaded(this)" onerror="this.remove()"></span>
         <span class="t">${esc(l.name)}</span><button class="x" data-del="${i}" title="Remove">×</button></a>`;
-    }).join('')}</div></div>`).join('') || '<div class="empty">No links yet. Click Edit to add some.</div>';
+    }).join('')}</div></div>`).join('') + AUTO.filter(([k]) => browsed[k]?.length).map(([k, title]) =>
+    `<div class="group auto" style="--span:${Math.min(browsed[k].length, cols)}"><h3 title="From your browser history">${title}</h3><div class="list">${
+      browsed[k].map(l => `<a class="link" href="${esc(l.url)}" draggable="false" title="${esc(l.url)}">
+        <span class="ico" style="--glow:${hue(l.name)}">${esc(l.name[0]?.toUpperCase())}<img src="/api/icon?u=${encodeURIComponent(l.url)}" alt="" onload="iconLoaded(this)" onerror="this.remove()"></span>
+        <span class="t">${esc(l.name)}</span><button class="pin" data-pin="${esc(l.url)}" data-name="${esc(l.name)}" title="Add to Links">+</button><button class="x" data-hide="${esc(l.url)}" data-whole="${k === 'recent' ? 1 : ''}" title="Never show this site">×</button></a>`).join('')}</div></div>`).join('')
+    || '<div class="empty">No links yet. Click Edit to add some.</div>';
   const editing = $('#links-sec').classList.contains('editing');
-  document.querySelectorAll('.link').forEach(el => el.draggable = editing);
+  document.querySelectorAll('.link[data-i]').forEach(el => el.draggable = editing);
 }
 let linkCols = 0;
 new ResizeObserver(() => { const c = Math.floor(($('#links').clientWidth + 10) / 70); if (c !== linkCols) { linkCols = c; renderLinks(); } }).observe($('#links'));
@@ -753,7 +766,8 @@ function iconLoaded(img) {
   if (tintCache[key]) img.parentElement.style.setProperty('--glow', tintCache[key]);
 }
 async function saveLinks() { links = await post('/api/links', links); renderLinks(); }
-async function loadLinks() { links = await (await fetch('/api/links')).json(); renderLinks(); }
+async function loadLinks() { links = await (await fetch('/api/links')).json(); renderLinks(); loadBrowsed(); }
+async function loadBrowsed() { try { browsed = await (await fetch('/api/history')).json(); renderLinks(); } catch (e) { /* keep the last list */ } }
 
 $('#edit').onclick = () => {
   const on = $('#links-sec').classList.toggle('editing');
@@ -762,6 +776,16 @@ $('#edit').onclick = () => {
 };
 $('#links').addEventListener('click', e => {
   if ($('#links-sec').classList.contains('editing') && e.target.closest('.link')) e.preventDefault();
+  const pin = e.target.closest('[data-pin]'), hide = e.target.closest('[data-hide]');
+  if (pin) {
+    e.preventDefault(); links.push({name: pin.dataset.name, url: pin.dataset.pin, group: 'Links'});
+    saveLinks().then(loadBrowsed); return toast(`Added ${pin.dataset.name} to Links`);
+  }
+  if (hide) {
+    e.preventDefault();
+    post('/api/history/hide', {url: hide.dataset.hide, whole: !!hide.dataset.whole}).then(b => { browsed = b; renderLinks(); toast('Hidden. Undo it under history.exclude in settings.json'); });
+    return;
+  }
   const d = e.target.closest('[data-del]'); if (!d) return;
   e.preventDefault(); const l = links.splice(+d.dataset.del, 1)[0]; saveLinks(); toast(`Removed ${l.name}`);
 });
@@ -775,9 +799,9 @@ $('#addform').onsubmit = e => {
 };
 // drag to reorder / move between groups
 let dragI = null;
-$('#links').addEventListener('dragstart', e => { const l = e.target.closest('.link'); if (!l) return; dragI = +l.dataset.i; l.classList.add('drag'); });
+$('#links').addEventListener('dragstart', e => { const l = e.target.closest('.link[data-i]'); if (!l) return; dragI = +l.dataset.i; l.classList.add('drag'); });
 $('#links').addEventListener('dragend', e => e.target.closest('.link')?.classList.remove('drag'));
-$('#links').addEventListener('dragover', e => { if (dragI !== null && e.target.closest('.group')) e.preventDefault(); });
+$('#links').addEventListener('dragover', e => { if (dragI !== null && e.target.closest('.group:not(.auto)')) e.preventDefault(); });
 $('#links').addEventListener('drop', e => {
   e.preventDefault(); if (dragI === null) return;
   const group = e.target.closest('.group')?.dataset.group, over = e.target.closest('.link');
@@ -1358,7 +1382,7 @@ let newsFirst = true;
 async function loadNews() { try { newsData = await (await fetch('/api/news')).json(); ttyChannel(newsFirst); newsFirst = false; } catch {} }
 
 loadTicker(); loadNews(); setInterval(loadTicker, 60000); setInterval(loadNews, 900000);
-loadStatus(); loadRepos(); loadLinks();
+loadStatus(); loadRepos(); loadLinks(); setInterval(loadBrowsed, 300000);
 setInterval(loadStatus, 10000); setInterval(() => loadRepos(), 60000);
 </script>
 </body>

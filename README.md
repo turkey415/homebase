@@ -79,6 +79,9 @@ Updates and holds read the system dnf cache (`/var/cache/libdnf5`), so they're
 as fresh as the last update or `dnf makecache`.
 
 Also: `trade.ship_scu` / `trade.alert_min` (loop size and 🔥 threshold),
+`history` (`frequent` / `recent`: how many sites the Frequent and Recent link groups show, read from
+Firefox and Chrome/Edge/Brave history on this PC, 0 hides a group; `exclude`: hosts to leave out,
+which the × on a tile in Edit mode adds to, while its + copies the site into your links),
 `coins`, `news` (RSS feeds), `repo_roots`, `system_services` / `windows_services`,
 `power.subnet` (where to look for Shellys), `ups` (`{name, host, port}` of a NUT
 server; default `goldenmate` on `127.0.0.1:3493`, the strip hides if none answers).
