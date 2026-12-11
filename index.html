@@ -78,6 +78,9 @@ section { margin-bottom: 30px; }
 
 .top2 { display: grid; grid-template-columns: minmax(330px, 0.85fr) 1.6fr; gap: 22px; align-items: start; margin-bottom: 26px; }
 .top2 > section { margin-bottom: 0; }
+.links-top { margin-bottom: 22px; }
+.top-apps { align-items: start; margin-bottom: 26px; }
+.top-apps section { margin-bottom: 0; }
 .dock { position: relative; border-radius: 18px; padding: 16px 14px 14px; border: 1px solid var(--line-2); overflow: hidden;
   background: linear-gradient(160deg, rgba(57,135,229,.16), rgba(144,133,233,.10) 45%, rgba(25,158,112,.08)), rgba(27,27,26,.75);
   box-shadow: 0 20px 50px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.06); }
@@ -516,6 +519,22 @@ dialog#logdlg::backdrop { background: rgba(0,0,0,.6); }
     <div class="eas-detail" id="eas-detail"></div>
   </section>
 
+  <section id="links-sec" class="links-top">
+    <div class="sh"><h2>Links</h2><div class="rule"></div><button class="btn" id="edit">Edit</button></div>
+    <div class="dock">
+      <div class="links" id="links"></div>
+      <form class="addform" id="addform">
+        <input class="n" name="name" placeholder="Name" required>
+        <input class="u" name="url" placeholder="https://…" required>
+        <input class="g" name="group" placeholder="Group" list="groups">
+        <input class="i" name="icon" placeholder="Icon URL (optional)">
+        <datalist id="groups"></datalist>
+        <button class="btn primary">Add</button>
+        <span style="color:var(--text-2);font-size:11px;width:100%">Drag icons to reorder or move them between groups.</span>
+      </form>
+    </div>
+  </section>
+
   <div class="station">
     <div class="panel" id="wx"><div class="ph">Weather<span class="rule"></span><span class="meta" id="wx-meta"></span></div><div id="wx-body" class="mut">loading…</div></div>
     <div class="panel" id="hl-panel"><div class="ph">PC health<span class="rule"></span><span class="meta" id="hl-meta"></span></div><div id="hl-body" class="mut">loading…</div></div>
@@ -536,22 +555,7 @@ dialog#logdlg::backdrop { background: rgba(0,0,0,.6); }
     <div class="tile"><div class="n" id="s-dirty">–</div><div class="l">Repos with changes</div></div>
   </div>
 
-  <div class="top2">
-    <section id="links-sec">
-      <div class="sh"><h2>Links</h2><div class="rule"></div><button class="btn" id="edit">Edit</button></div>
-      <div class="dock">
-        <div class="links" id="links"></div>
-        <form class="addform" id="addform">
-          <input class="n" name="name" placeholder="Name" required>
-          <input class="u" name="url" placeholder="https://…" required>
-          <input class="g" name="group" placeholder="Group" list="groups">
-          <input class="i" name="icon" placeholder="Icon URL (optional)">
-          <datalist id="groups"></datalist>
-          <button class="btn primary">Add</button>
-          <span style="color:var(--text-2);font-size:11px;width:100%">Drag icons to reorder or move them between groups.</span>
-        </form>
-      </div>
-    </section>
+  <div class="two top-apps">
     <div>
       <section>
         <div class="sh"><h2>Apps</h2><div class="rule"></div><span class="meta" id="apps-meta"></span></div>
@@ -561,7 +565,9 @@ dialog#logdlg::backdrop { background: rgba(0,0,0,.6); }
         <div class="sh"><h2>Other web pages on this PC</h2><div class="rule"></div></div>
         <div id="pages"></div>
       </section>
-      <section style="margin-top:20px">
+    </div>
+    <div>
+      <section>
         <div class="sh"><h2>Wire</h2><div class="rule"></div><span class="meta" id="news-meta"></span></div>
         <div class="tty">
           <div class="paper" id="paper"><div class="roll" id="news"></div></div>
