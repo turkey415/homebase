@@ -700,6 +700,32 @@ def set_zip(z):
     save("settings.json", raw)
     return {"zip": z, "place": (loc or {}).get("place", "")}
 
+def news_topic(action, name):
+    """Add a Wire tab that follows a Google News search, or remove a tab. Returns the fresh news."""
+    from urllib.parse import quote_plus
+    name = " ".join(str(name or "").split())[:40]
+    if not name:
+        raise ValueError("type a subject")
+    path = CONF / "settings.json"
+    raw = json.loads(path.read_text()) if path.exists() else {}
+    tabs = list(raw.get("news") or load("settings.json")["news"])
+    have = [t for t in tabs if t["name"].lower() == name.lower()]
+    if action == "add" and not have:
+        tabs.append({"name": name, "url": f"https://news.google.com/rss/search?q={quote_plus(name)}&hl=en-US&gl=US&ceid=US:en"})
+    elif action == "remove":
+        if not have:
+            raise ValueError(f"no tab named {name}")
+        if len(tabs) == 1:
+            raise ValueError("keep at least one tab")
+        tabs = [t for t in tabs if t not in have]
+    elif action != "add":
+        raise ValueError("action must be add or remove")
+    raw["news"] = tabs
+    save("settings.json", raw)
+    feeds.forget("news")
+    return feeds.news(tabs)
+
+
 def status():
     apps = load("apps.json")
     fut_apps = POOL.submit(lambda: list(POOL.map(app_status, apps)))
@@ -850,8 +876,22 @@ class Handler(BaseHTTPRequestHandler):
                 hide_site(str(data.get("url", "")), bool(data.get("whole")))
                 return self.send(200, browsed())
             if path == "/api/layout":
-                save("layout.json", clean_layout(data))
+                # the arranged layout; the default kept beside it (Save as default) rides along untouched
+                old = load("layout.json")
+                lay = clean_layout(data)
+                if old.get("default"):
+                    lay["default"] = old["default"]
+                save("layout.json", lay)
                 return self.send(200, {"ok": True})
+            if path == "/api/layout/default":
+                # Save as default: this layout is what Reset goes back to; null goes back to the built-in one
+                lay = load("layout.json")
+                if data.get("layout"):
+                    lay["default"] = clean_layout(data["layout"])
+                else:
+                    lay.pop("default", None)
+                save("layout.json", lay)
+                return self.send(200, {"ok": True, "default": lay.get("default")})
             if path == "/api/ship":
                 if "owned" in data:
                     return self.send(200, set_owned(data["owned"]))
@@ -885,6 +925,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, save_keys(data))
             if path == "/api/zip":
                 return self.send(200, set_zip(data.get("zip")))
+            if path == "/api/news/topic":
+                return self.send(200, news_topic(data.get("action"), data.get("name")))
             if path == "/api/service":
                 service_action(data.get("unit"), data.get("action"), bool(data.get("user", True)))
                 return self.send(200, {"ok": True})

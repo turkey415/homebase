@@ -12,6 +12,9 @@ voltage and current sparklines (a meter plugged into another meter, set with the
 ⤷ button on its row, sits under that meter and is counted once), plus a UPS strip read from NUT (status, charge,
 runtime, past outages). The header clock is 12-hour; every other clock is 24-hour.
 
+The first time a browser opens homebase it shows a welcome card and an optional guided tour of each
+box; **Tour** in the header (or `/#tour`) runs it again. Boxes that are hidden on a machine are skipped.
+
 The emergency board has a **World Watch** tile that opens `/alerts`: one list from
 USGS + EMSC + GDACS quakes (merged), GDACS disasters, tsunami.gov, USGS volcanoes,
 ERCOT, FAA airport status, CISA KEV and advisories, WHO outbreaks, State Dept travel

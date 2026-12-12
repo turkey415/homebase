@@ -39,9 +39,16 @@ header { display: grid; grid-template-columns: auto 1fr auto; gap: 24px; align-i
 .search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(57,135,229,.18); }
 .search input { flex: 1; background: none; border: 0; outline: 0; padding: 8px 0; font-size: 15px; }
 .search .btn { align-self: center; padding: 4px 14px; border-radius: 999px; font-size: 12px; font-weight: 600; }
-.clock { text-align: right; }
-.clock b { font-size: 26px; font-weight: 600; letter-spacing: 1px; display: block; }
-.clock span { color: var(--muted); font-size: 12px; }
+.clock { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+/* date and time on one line, sharing a baseline */
+.clock .now { display: flex; align-items: baseline; gap: 12px; white-space: nowrap; }
+.clock b { font-size: 26px; font-weight: 600; letter-spacing: 1px; line-height: 1; }
+.clock span { color: var(--muted); font-size: 13px; }
+.clock .cbtns { display: flex; gap: 8px; }
+.clock .cbtns .btn { padding: 6px 14px; font-size: 12.5px; font-weight: 600; border-radius: 9px; color: var(--text);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line-2)); background: color-mix(in srgb, var(--accent) 16%, var(--raised));
+  transition: background .15s, box-shadow .15s, transform .15s; }
+.clock .cbtns .btn:hover { background: color-mix(in srgb, var(--accent) 30%, var(--raised)); box-shadow: 0 0 14px rgba(57,135,229,.35); transform: translateY(-1px); }
 .clock b .ampm { font-size: 13px; font-weight: 600; color: var(--text-2); letter-spacing: .5px; margin-left: 5px; }
 
 .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 22px; }
@@ -304,9 +311,37 @@ body.run-open { overflow: hidden; }
 @media (max-width: 1000px) { .run .body { grid-template-columns: 1fr; } .run .hero { grid-template-columns: repeat(2, 1fr); } }
 
 /* which ship the runs are sized for: in the ticker, atop the trade panel and in the run view */
-.shipbtn { display: inline-flex; align-items: center; gap: 7px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line-2);
-  background: var(--raised); color: var(--text-2); font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
-.shipbtn:hover { border-color: var(--accent); color: var(--text); }
+.shipbtn { display: inline-flex; align-items: center; gap: 7px; padding: 3px 11px 3px 4px; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 60%, var(--line-2)); background: color-mix(in srgb, var(--accent) 20%, var(--raised));
+  color: var(--text); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  box-shadow: 0 0 12px rgba(57,135,229,.22); transition: background .15s, box-shadow .15s, transform .15s; }
+.shipbtn:hover { background: color-mix(in srgb, var(--accent) 34%, var(--raised)); box-shadow: 0 0 18px rgba(57,135,229,.45); transform: translateY(-1px); }
+.shipbtn .sic { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); }
+.shipbtn .sic svg { width: 12px; height: 12px; fill: #fff; transform: rotate(45deg); }
+.shipbtn .lbl { font: 700 9.5px var(--mono); letter-spacing: 1px; text-transform: uppercase; color: #9cc6ff; }
+.shipbtn .car { color: #9cc6ff; font-size: 10px; }
+/* still on the out-of-the-box ship: ask for theirs, with a slow pulse */
+.shipbtn.pick { animation: ship-pulse 2.4s ease-in-out infinite; }
+@keyframes ship-pulse { 50% { box-shadow: 0 0 0 4px rgba(57,135,229,.25), 0 0 22px rgba(57,135,229,.55); } }
+@media (prefers-reduced-motion: reduce) { .shipbtn.pick { animation: none; } }
+/* the ticker's ship button with the 🔥 threshold and price age in their own rounded segment, tucked in behind it */
+.ticker .shipgrp { display: inline-flex; align-items: center; padding: 2px; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line-2)); background: color-mix(in srgb, var(--accent) 7%, var(--panel)); }
+.shipgrp .shipbtn { position: relative; z-index: 1; }
+.shipgrp .heat { display: inline-flex; align-items: center; gap: 6px; margin-left: -14px; padding: 2px 12px 2px 18px; border-radius: 0 999px 999px 0;
+  background: var(--raised); border: 1px solid var(--line-2); border-left: 0; color: var(--text-2); font-size: 11px; cursor: default; }
+.shipgrp .heat i { font-style: normal; color: var(--muted); }
+.shipgrp .fic { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px;
+  background: rgba(250,140,40,.18); border: 1px solid rgba(250,150,50,.5); box-shadow: 0 0 8px rgba(250,140,40,.3); }
+/* a floating hint under the ticker's ship button; the mouse passing over it hides it until the next load */
+.shiptip { position: absolute; z-index: 8; padding: 7px 13px; border-radius: 10px; background: var(--accent); color: #fff;
+  font: 600 13px var(--sans); white-space: nowrap; box-shadow: 0 8px 24px rgba(0,0,0,.45), 0 0 18px rgba(57,135,229,.5);
+  animation: shiptip-bob 1.6s ease-in-out infinite; transition: opacity .25s; cursor: default; }
+.shiptip::before { content: ""; position: absolute; top: -6px; left: var(--ax, 50%); margin-left: -6px; border: 6px solid transparent; border-top: 0;
+  border-bottom-color: var(--accent); }
+.shiptip.gone { opacity: 0; pointer-events: none; }
+@keyframes shiptip-bob { 50% { transform: translateY(5px); } }
+@media (prefers-reduced-motion: reduce) { .shiptip { animation: none; } }
 .shipbtn .mk { width: 20px; height: 20px; font-size: 8.5px; }
 .shipbtn .def { color: var(--muted); font-size: 10.5px; }
 .shipbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 12.5px; color: var(--text-2); }
@@ -335,7 +370,15 @@ body.run-open { overflow: hidden; }
 .hgr .lbl { font: 600 10px var(--mono); letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
 .hgr .scale { padding: 12px 16px 6px; border-radius: var(--r); background: var(--panel); border: 1px solid var(--line); margin-bottom: 12px; }
 .hgr .scale h3, .hgr .bar h3 { margin: 0 0 4px; font: 600 10.5px var(--mono); letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); display: flex; }
-.hgr .scale h3 span { margin-left: auto; text-transform: none; letter-spacing: 0; font-family: inherit; font-weight: 400; }
+/* the scale's heading: a title and one plain sentence on the left, a legend of real dots on the right */
+.hgr .scale .shd { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; margin: 2px 0 8px; }
+.hgr .scale .shd h3 { display: block; margin: 0; font: 600 16px var(--sans); letter-spacing: 0; text-transform: none; color: var(--text); }
+.hgr .scale .shd p { margin: 2px 0 0; font-size: 13.5px; color: var(--text-2); }
+.hgr .scale .legend { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; }
+.hgr .scale .legend span { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px 5px 8px; border-radius: 999px;
+  background: var(--panel-2); border: 1px solid var(--line-2); font-size: 13px; color: var(--text-2); white-space: nowrap; }
+.hgr .scale .legend svg { width: 16px; height: 16px; flex: none; }
+.hgr .scale .legend .mk3 { display: inline-flex; } .hgr .scale .legend .mk3 svg { width: 10px; margin-right: -1px; }
 .hgr .scale svg { display: block; width: 100%; height: auto; }
 .hgr .scale .dot { cursor: pointer; } .hgr .scale .dot:hover { fill: #fff; }
 .hgr .in:first-child { padding-bottom: 14px; }
@@ -522,14 +565,25 @@ body.run-open { overflow: hidden; }
 .plate { font: 800 12px var(--mono); letter-spacing: 3px; color: #e9e2c4; padding: 4px 10px; border-radius: 3px; flex: none;
   background: #1d2014; border: 1px solid #5c6340; box-shadow: inset 0 1px 3px rgba(0,0,0,.8); line-height: 1.1; }
 .plate small { display: block; font: 600 8px var(--mono); letter-spacing: 1.5px; color: #a8a07e; margin-top: 2px; }
-.ntabs { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; }
-.ntab { font: 700 10.5px var(--mono); letter-spacing: 1.2px; text-transform: uppercase; color: #2b2b20; cursor: pointer;
-  padding: 6px 11px 5px; border-radius: 5px; border: 1px solid #14160d;
-  background: linear-gradient(180deg, #ece6cc, #c9c1a0); box-shadow: 0 3px 0 #14160d, inset 0 1px 0 rgba(255,255,255,.7);
-  transition: transform .06s, box-shadow .06s; }
-.ntab:hover { filter: brightness(1.05); }
-.ntab.on, .ntab:active { transform: translateY(3px); box-shadow: 0 0 0 #14160d, inset 0 2px 4px rgba(0,0,0,.35);
-  background: linear-gradient(180deg, #d8cfa9, #b9b08b); }
+/* channel tabs: the tops of manila folders standing in a row; the open one rises out of the folder edge */
+.ntabs { position: relative; display: flex; align-items: flex-end; gap: 2px; flex-wrap: wrap; flex: 1; align-self: stretch; padding: 6px 8px 0; }
+.ntabs::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; z-index: 1; border-radius: 2px 2px 0 0;
+  background: linear-gradient(180deg, #f3e2b0, #e8d499); box-shadow: 0 -1px 0 #b39a5a, 0 2px 3px rgba(0,0,0,.45); }
+.ntab { position: relative; z-index: 0; display: inline-flex; align-items: center; gap: 6px; margin-bottom: 5px; padding: 6px 18px 5px;
+  border: 0; background: none; cursor: pointer; font: 700 10.5px var(--mono); letter-spacing: 1.2px; text-transform: uppercase; color: #5e4c22;
+  transition: margin .12s, padding .12s, color .12s; }
+.ntab::before { content: ""; position: absolute; inset: 0 0 -2px; z-index: -1; border-radius: 8px 8px 0 0; border: 1px solid #a88f4e; border-bottom: 0;
+  background: linear-gradient(180deg, #e2cb8d, #d3b977); box-shadow: inset 0 1px 0 rgba(255,255,255,.45);
+  transform: perspective(16px) rotateX(1.4deg); transform-origin: bottom; transition: background .12s; }
+.ntab:hover::before { background: linear-gradient(180deg, #ecd8a0, #dcc285); }
+.ntab.on { z-index: 2; margin-bottom: 0; padding-bottom: 10px; color: #33270c; }
+.ntab.on::before { background: linear-gradient(180deg, #f8e9c0, #f3e2b0); border-color: #b39a5a; }
+.ntab .nx { display: none; width: 15px; height: 15px; margin-right: -9px; border-radius: 50%; place-items: center; font: 700 11px/1 var(--sans); color: #7a6330; }
+.ntab:hover .nx { display: grid; } .ntab .nx:hover { background: rgba(120,80,20,.18); color: #3a2a08; }
+/* the blank folder at the end: type a subject to start a new tab */
+.ntab.add { color: #7d6a3c; } .ntab.add::before { background: linear-gradient(180deg, #cdb476, #bfa665); border-style: dashed; }
+.ntab.add input { width: 150px; border: 0; outline: 0; padding: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: uppercase; color: #33270c; }
+.ntab.add input::placeholder { color: #8d7841; }
 .lamp { width: 14px; height: 14px; border-radius: 50%; flex: none; border: 2px solid #1b1d12;
   background: radial-gradient(circle at 35% 35%, #7a2a22, #3a110d); }
 .lamp.on { background: radial-gradient(circle at 35% 35%, #ffb3a1, #e1341f 55%, #8a150a); box-shadow: 0 0 10px #ff3b22; animation: lampb .5s steps(1) infinite; }
@@ -630,7 +684,6 @@ body.run-open { overflow: hidden; }
 .board > .box { grid-column: span var(--span, 6); position: relative; min-width: 0; margin: 0; }
 .board > .box[hidden] { display: none; }
 @media (max-width: 1000px) { .board > .box { grid-column: span 12; } }
-.clock .arr-btn { display: block; margin: 6px 0 0 auto; padding: 3px 10px; font-size: 11px; }
 .arranging > .box { outline: 2px dashed rgba(57,135,229,.55); outline-offset: 3px; border-radius: var(--r); cursor: grab; min-height: 70px; }
 .arranging > .box > :not(.bx) { pointer-events: none; user-select: none; }
 .arranging > .box.lifted { opacity: .35; }
@@ -642,8 +695,9 @@ body.run-open { overflow: hidden; }
 .bx button:hover { background: #3987e5; }
 .bx .grip { cursor: grab; font-size: 14px; color: #8fb8ee; padding: 0 2px; }
 .arr-bar { display: none; position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 50; gap: 10px; align-items: center;
-  padding: 10px 14px; border-radius: 12px; background: #0d2240; border: 1px solid #3987e5; box-shadow: 0 10px 30px rgba(0,0,0,.6); font-size: 12.5px; color: #cfe3ff; }
+  padding: 10px 14px; border-radius: 12px; background: #0d2240; border: 1px solid #3987e5; box-shadow: 0 10px 30px rgba(0,0,0,.6); font-size: 12.5px; color: #cfe3ff; white-space: nowrap; }
 body.arranging-on .arr-bar { display: flex; }
+.arr-bar .arr-sep { width: 1px; height: 20px; background: rgba(143,184,238,.35); margin: 0 2px; }
 /* big rooms on the left; small rooms stack in balanced columns beside them so the panel stays short */
 .pw-rooms { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
 .pw-big { flex: 2 1 500px; min-width: 0; display: grid; gap: 10px; }
@@ -732,8 +786,47 @@ dialog#logdlg::backdrop { background: rgba(0,0,0,.6); }
 #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--raised); border: 1px solid var(--line-2);
   padding: 9px 16px; border-radius: 8px; transition: transform .2s; z-index: 9; }
 #toast.show { transform: translateX(-50%); }
+/* first-run welcome and guided tour: a dim sheet with a lit cut-out over the feature, and a card beside it */
+.tour { position: fixed; inset: 0; z-index: 100; }
+.tour[hidden] { display: none; }
+.tour .catch { position: absolute; inset: 0; }
+.tour .spot { position: absolute; border-radius: 14px; pointer-events: none; opacity: 0;
+  box-shadow: 0 0 0 9999px rgba(6,7,9,.74), 0 0 0 2px var(--accent), 0 0 28px 4px rgba(57,135,229,.45);
+  transition: left .35s cubic-bezier(.2,.8,.2,1), top .35s cubic-bezier(.2,.8,.2,1), width .35s cubic-bezier(.2,.8,.2,1), height .35s cubic-bezier(.2,.8,.2,1), opacity .25s; }
+.tour .spot.on { opacity: 1; }
+.tour .dim { position: absolute; inset: 0; background: rgba(6,7,9,.74); backdrop-filter: blur(3px); transition: opacity .25s; }
+.tour.touring .dim { opacity: 0; pointer-events: none; }
+.tour .card { position: absolute; width: min(360px, calc(100vw - 32px)); background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 14px;
+  padding: 16px 18px 14px; box-shadow: 0 18px 50px rgba(0,0,0,.55); transition: left .35s cubic-bezier(.2,.8,.2,1), top .35s cubic-bezier(.2,.8,.2,1), opacity .2s; }
+.tour .card .k { font: 600 10.5px var(--mono); letter-spacing: 1px; text-transform: uppercase; color: var(--accent); }
+.tour .card h3 { margin: 4px 0 6px; font: 600 17px var(--sans); }
+.tour .card p { margin: 0; color: var(--text-2); font-size: 13.5px; line-height: 1.55; }
+.tour .card kbd { font: 600 11px var(--mono); padding: 1px 6px; border-radius: 5px; border: 1px solid var(--line-2); background: var(--raised); color: var(--text); }
+.tour .card .ft { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+.tour .card .dots { display: flex; gap: 5px; margin-right: auto; }
+.tour .card .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line-2); transition: background .2s, width .2s; }
+.tour .card .dots i.on { width: 16px; border-radius: 3px; background: var(--accent); }
+.tour .skip { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 12.5px; padding: 4px 6px; }
+.tour .skip:hover { color: var(--text); }
+/* the welcome card, centred, before the tour starts */
+.tour .hello { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 32px)); text-align: center;
+  background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 18px; padding: 30px 30px 24px; box-shadow: 0 24px 70px rgba(0,0,0,.6);
+  animation: tour-in .35s cubic-bezier(.2,.8,.2,1); }
+.tour.touring .hello { display: none; }
+.tour:not(.touring) .card, .tour:not(.touring) .spot { display: none; }
+.tour .hello .logo { width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 15px; background: var(--accent); display: grid; place-items: center;
+  box-shadow: 0 10px 30px rgba(57,135,229,.45); }
+.tour .hello h2 { margin: 0 0 6px; font: 600 24px var(--sans); }
+.tour .hello > p { margin: 0 auto 18px; color: var(--text-2); max-width: 400px; }
+.tour .hello ul { list-style: none; margin: 0 0 22px; padding: 0; display: grid; gap: 8px; text-align: left; }
+.tour .hello li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); font-size: 13.5px; color: var(--text-2); }
+.tour .hello li b { color: var(--text); font-weight: 600; }
+.tour .hello li .i { flex: none; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 14px; background: var(--raised); }
+.tour .hello .acts { display: flex; justify-content: center; gap: 10px; }
+.tour .hello .acts .btn { padding: 8px 18px; }
+@keyframes tour-in { from { opacity: 0; transform: translate(-50%, calc(-50% + 12px)) scale(.98); } }
 @media (max-width: 1100px) { .top2 { grid-template-columns: 1fr; } }
-@media (max-width: 1000px) { .two { grid-template-columns: 1fr; } .summary { grid-template-columns: repeat(2, 1fr); } header { grid-template-columns: 1fr; } .clock { text-align: left; } }
+@media (max-width: 1000px) { .two { grid-template-columns: 1fr; } .summary { grid-template-columns: repeat(2, 1fr); } header { grid-template-columns: 1fr; } .clock { align-items: flex-start; } }
 </style>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&display=swap">
@@ -749,7 +842,8 @@ dialog#logdlg::backdrop { background: rgba(0,0,0,.6); }
       <div><h1>homebase</h1><small id="host">…</small></div>
     </div>
     <form class="search" id="search"><input id="q" placeholder="Search the web or type a URL" autocomplete="off" title="Press / to jump here"><button class="btn primary">Go</button></form>
-    <div class="clock"><b id="time">--:--</b><span id="date"></span><button class="btn arr-btn" id="arrange" title="Move and resize the boxes below Links">Arrange</button></div>
+    <div class="clock"><div class="now"><span id="date"></span><b id="time">--:--</b></div>
+      <div class="cbtns"><button class="btn arr-btn" id="arrange" title="Move and resize the boxes below Links">⠿ Arrange</button><button class="btn tour-btn" id="tour-btn" title="Take the guided tour">Tour</button></div></div>
   </header>
 
   <section class="eas" id="eas" data-l="0">
@@ -830,8 +924,31 @@ dialog#logdlg::backdrop { background: rgba(0,0,0,.6); }
 </div>
 <div class="run" id="run" hidden></div>
 <div class="hgr" id="hgr" hidden></div>
-<div class="arr-bar" id="arr-bar">Drag boxes to move them · − / + to change width<button class="btn" id="arr-reset">Reset</button><button class="btn primary" id="arr-done">Done</button></div>
+<div class="arr-bar" id="arr-bar">Drag boxes to move them · − / + to change width<span class="arr-sep"></span><button class="btn" id="arr-reset">Reset to default</button><button class="btn" id="arr-setdef" title="Make this layout the one Reset goes back to">Save as default</button><button class="btn" id="arr-factory" title="The layout homebase comes with">Built-in layout</button><button class="btn primary" id="arr-done">Done</button></div>
 <div id="toast"></div>
+<div class="shiptip" id="shiptip" hidden>Choose your ship here ⬆️</div>
+<div class="tour" id="tour" hidden role="dialog" aria-modal="true" aria-labelledby="tour-h">
+  <div class="dim"></div>
+  <div class="catch"></div>
+  <div class="spot"></div>
+  <div class="hello">
+    <div class="logo"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M5 12l7-6 7 6v7h-4.5v-4.5h-5V19H5z" fill="#fff"/></svg></div>
+    <h2 id="tour-h">Welcome to homebase</h2>
+    <p>Your start page for this PC: links, apps, alerts, weather and machine health, all on one screen that updates itself.</p>
+    <ul>
+      <li><span class="i">🔗</span><span><b>Open anything fast.</b> Search from the top bar or click a link icon. Press <kbd>/</kbd> anywhere to start typing.</span></li>
+      <li><span class="i">📡</span><span><b>See what's going on.</b> Alerts, weather, news and your apps and services refresh on their own, so there's nothing to reload.</span></li>
+      <li><span class="i">🧩</span><span><b>Make it yours.</b> Edit your links, and use Arrange to move and resize any box.</span></li>
+    </ul>
+    <div class="acts"><button class="btn" data-tour="skip">Maybe later</button><button class="btn primary" data-tour="start">Take the tour →</button></div>
+  </div>
+  <div class="card">
+    <div class="k" id="tour-k"></div>
+    <h3 id="tour-t"></h3>
+    <p id="tour-p"></p>
+    <div class="ft"><div class="dots" id="tour-dots"></div><button class="skip" data-tour="skip">Skip</button><button class="btn" data-tour="back">Back</button><button class="btn primary" data-tour="next">Next</button></div>
+  </div>
+</div>
 <dialog id="logdlg"><div class="lh"><b id="log-title">Log</b><button class="btn" id="log-refresh">Refresh</button><button class="btn" id="log-close">Close</button></div><pre id="log-text"></pre></dialog>
 
 <script>
@@ -1161,8 +1278,31 @@ function holdArt(s) {
 }
 function shipBtn(c) {
   if (!c) return '';
-  return `<button class="shipbtn" data-hangar title="Change the ship trade runs are worked out for">${esc(c.name || 'Ship')} · ${c.scu || '?'} SCU${c.default ? ' <span class="def">default</span>' : ''} ▾</button>`;
+  return `<button class="shipbtn${c.default ? ' pick' : ''}" data-hangar title="Change the ship trade runs are worked out for">${SHIP_IC}<span class="lbl">${c.default ? 'Choose your ship' : 'Ship'}</span>${esc(c.name || 'Ship')} · ${c.scu || '?'} SCU${c.default ? ' <span class="def">default</span>' : ''}<span class="car">▾</span></button>`;
 }
+// the floating "choose your ship here" hint sits centred under the ticker's ship button;
+// mousing over it hides it until the next page load
+let shipTipGone = false;
+function placeShipTip() {
+  const tip = $('#shiptip'), b = $('#ticker .shipbtn');
+  if (shipTipGone || !b) return tip.hidden = true;
+  tip.hidden = false;
+  const r = b.getBoundingClientRect(), w = tip.offsetWidth, top = r.bottom + 10, mid = r.left + r.width / 2;
+  // centred under the button, but kept off the header's date and time; the arrow still points at the button
+  let x = mid - w / 2;
+  const now = $('header .clock .now')?.getBoundingClientRect();
+  if (now && now.top < top + tip.offsetHeight && now.bottom > top && x + w > now.left - 10) x = now.left - 10 - w;
+  x = Math.min(Math.max(x, 8), document.documentElement.clientWidth - w - 8);
+  tip.style.left = x + scrollX + 'px'; tip.style.top = top + scrollY + 'px';
+  tip.style.setProperty('--ax', Math.min(Math.max(mid - x, 16), w - 16) + 'px');
+}
+function dismissShipTip() {
+  const tip = $('#shiptip'); if (tip.hidden || tip.classList.contains('gone')) return;
+  shipTipGone = true; tip.classList.add('gone'); setTimeout(() => tip.hidden = true, 300);
+}
+$('#shiptip').addEventListener('mouseenter', dismissShipTip);
+addEventListener('resize', placeShipTip); document.fonts?.ready.then(placeShipTip);   // the web font widens the date
+const SHIP_IC = '<span class="sic"><svg viewBox="0 0 24 24"><path d="M12 2c2.2 2.6 3.2 6 3.2 9.6l3.3 3.2V18l-4.2-1.4-1 2.9h-2.6l-1-2.9L5.5 18v-3.2l3.3-3.2C8.8 8 9.8 4.6 12 2z"/></svg></span>';
 // the ship in use: by id once picked; the out-of-the-box default ("C2 Hercules", 696) by name and hold,
 // and so does a ship typed into settings.json by hand ("Drake Ironclad")
 const isCur = s => shipCur.id ? s.id === shipCur.id : s.scu === shipCur.scu && (s.full === shipCur.name || s.name.startsWith(shipCur.name || '\0'));
@@ -1173,7 +1313,7 @@ const pinRow = mine => { const cur = mine.find(isCur), rest = mine.filter(s => s
 function shipBar() {
   const c = shipCur, mine = (shipList || []).filter(s => shipMine.includes(s.id));
   return `<div class="shipbar"><span>Worked out for <b>${esc(c.name || '?')}</b> · ${c.scu || '?'} SCU hold</span>${c.default ? '<span class="def" title="Out of the box homebase sizes runs for a C2 Hercules. Pick your own ship.">default</span>' : ''}
-    <button class="shipbtn" data-hangar>Change ship ▾</button>
+    <button class="shipbtn" data-hangar>${SHIP_IC}Change ship<span class="car">▾</span></button>
     ${mine.length ? `<span class="mine">My Pinned Ships:${pinRow(mine).map(s => `<button data-ship="${s.id}" class="${isCur(s) ? 'on' : ''}">${esc(s.name)}</button>`).join('')}${mine.length > PIN_SHOW ? `<button data-hangar="pinned" title="See all your pinned ships">+${mine.length - PIN_SHOW} more</button>` : ''}</span>` : ''}</div>`;
 }
 async function loadShips(force) {
@@ -1296,7 +1436,7 @@ async function openHangar(reopen) {
       <div class="gnote"><b>No toolbar?</b> Make sure you're on the pledges page, reload once, and check the extension is enabled and allowed on robertsspaceindustries.com. HangarXPLOR ship list exports work too.</div>
       <div class="gft"><button class="back" id="hgr-guide-imp">⇪ Import my hangar</button><button class="back" id="hgr-guide-ok">Got it</button></div>
     </div></div>
-    <div class="scale"><h3>Cargo scale<span>every ship by hold size · click a dot · dots in maker colours · green is yours in use · white ring is 📌 pinned</span></h3><div class="scale-svg"></div></div></div>
+    <div class="scale"><div class="shd"><div><h3>Cargo scale</h3><p>Every ship, placed by how much cargo it holds. Click a dot to pick that ship.</p></div><div class="legend"><span title="Each maker has its own colour"><i class="mk3"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="3.5" fill="hsl(200 70% 68%)"/></svg><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="3.5" fill="hsl(30 80% 65%)"/></svg><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="3.5" fill="hsl(280 60% 72%)"/></svg></i>Maker colour</span><span><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="var(--good)"/></svg>In use</span><span><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="4" fill="hsl(200 70% 68%)" stroke="#fff" stroke-width="1.8"/></svg>📌 Pinned</span></div></div><div class="scale-svg"></div></div></div>
     <div class="bar"><div class="barin"><label class="find"><svg viewBox="0 0 24 24" width="14" height="14"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16.5 16.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
       <input class="q" id="hgr-q" placeholder="Search ships or makers" autocomplete="off" value="${esc(hgrState.q)}"></label>
       <span class="grp"><span class="lbl">Show</span><span class="seg"><button class="chip" data-band-chip="all">All</button><button class="chip" data-band-chip="mine">📌 Pinned<small class="mine-n"></small></button><button class="chip" data-band-chip="owned" title="Ships from your RSI hangar (Import my hangar)">🛡 Hangar<small class="own-n"></small></button>
@@ -1593,8 +1733,9 @@ async function loadTicker() {
   if (loopsSys && !loopsHtml[loopsSys]) loopsSys = null;
   if (!loopsAnims.length) drawLoops();
   const alert = chips;
-  $('#ticker').innerHTML = coins + alert + `<span class="sp"></span><span class="tm">${shipBtn(d.trade.current)} · 🔥 at ${aU(min)}+ · ${d.loops.t ? 'UEX ' + ago(d.loops.t) : esc(d.loops.error || '')}</span>`;
+  $('#ticker').innerHTML = coins + alert + `<span class="sp"></span><span class="tm shipgrp">${shipBtn(d.trade.current)}<span class="heat" title="A trade run gets 🔥 when one loop pays at least this much. Prices come from UEX."><span class="fic">🔥</span>at ${aU(min)}+<i>·</i>${d.loops.t ? 'UEX ' + ago(d.loops.t) : esc(d.loops.error || '')}</span></span>`;
   document.querySelectorAll('[data-loops]').forEach(b => b.onclick = () => showLoops(b.dataset.loops));
+  placeShipTip();
   if (location.hash === '#loops' && !loopsSys && Object.keys(loopsHtml).length) { loopsSys = Object.keys(loopsHtml)[0]; drawLoops(); }
 }
 
@@ -1638,10 +1779,16 @@ async function ttyPump() {
   $('#lamp').classList.remove('on');
   ttyBusy = false;
 }
+function renderNtabs() {
+  if ($('#ntabs input') === document.activeElement) return;   // don't wipe a subject being typed
+  $('#ntabs').innerHTML = newsData.feeds.map((f, i) => `<button class="ntab${i === newsTab ? ' on' : ''}" data-tab="${i}">${esc(f.name)}${newsData.feeds.length > 1 ? `<span class="nx" data-rm="${i}" title="Remove this tab">×</span>` : ''}</button>`).join('')
+    + '<button class="ntab add" data-add title="Follow a new subject on the wire">+ Subject</button>';
+}
 function ttyChannel(fresh) {
   // a new channel tears off the paper and starts a fresh sheet
   if (!newsData || !newsData.feeds) return;
-  $('#ntabs').innerHTML = newsData.feeds.map((f, i) => `<button class="ntab${i === newsTab ? ' on' : ''}" data-tab="${i}">${esc(f.name)}</button>`).join('');
+  newsTab = Math.min(newsTab, newsData.feeds.length - 1);
+  renderNtabs();
   const f = newsData.feeds[newsTab] || {items: []};
   if (fresh) {
     ttyRun++; ttyBusy = false; ttyQueue = []; printed.clear(); $('#news').innerHTML = '';
@@ -1656,7 +1803,38 @@ function ttyChannel(fresh) {
   $('#news-meta').textContent = `${f.items.length} headlines · ${newsData.t ? 'updated ' + ago(newsData.t) : ''}`;
   ttyPump();
 }
-$('#ntabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b && +b.dataset.tab !== newsTab) { newsTab = +b.dataset.tab; ttyChannel(true); } });
+$('#ntabs').addEventListener('click', e => {
+  const rm = e.target.closest('[data-rm]'); if (rm) return removeTopic(+rm.dataset.rm);
+  const add = e.target.closest('[data-add]');
+  if (add) {
+    if (add.querySelector('input')) return;
+    add.innerHTML = '<input placeholder="Search a subject…" maxlength="40" autocomplete="off">';
+    const inp = add.querySelector('input'); inp.focus();
+    inp.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); addTopic(inp.value); } if (ev.key === 'Escape') { inp.value = ''; inp.blur(); } };
+    inp.onblur = () => { if (!inp.value.trim()) setTimeout(renderNtabs); };
+    return;
+  }
+  const b = e.target.closest('[data-tab]'); if (b && +b.dataset.tab !== newsTab) { newsTab = +b.dataset.tab; ttyChannel(true); }
+});
+// a new subject becomes a tab that follows that Google News search; it's kept in settings.json (news)
+async function addTopic(name) {
+  name = name.trim(); if (!name) return;
+  const inp = $('#ntabs input'); if (inp) { inp.disabled = true; inp.value = 'Searching…'; }
+  $('#lamp').classList.add('on');
+  try {
+    newsData = await post('/api/news/topic', {action: 'add', name});
+    newsTab = Math.max(0, newsData.feeds.findIndex(f => f.name.toLowerCase() === name.toLowerCase()));
+    document.activeElement?.blur(); ttyChannel(true);
+  } catch (e) { toast('Could not add it: ' + e.message); if (inp) inp.blur(); renderNtabs(); $('#lamp').classList.remove('on'); }
+}
+async function removeTopic(i) {
+  const f = newsData.feeds[i]; if (!f || !confirm(`Remove the "${f.name}" tab from the wire?`)) return;
+  try {
+    newsData = await post('/api/news/topic', {action: 'remove', name: f.name});
+    const was = newsTab; if (i < newsTab) newsTab--; else if (i === newsTab) newsTab = 0;
+    ttyChannel(i === was); toast(`Removed ${f.name}`);
+  } catch (e) { toast('Could not remove it: ' + e.message); }
+}
 // emergency board
 const EAS_NAMES = {weather: 'WEATHER', civil: 'CIVIL', terror: 'NTAS', quake: 'QUAKE', tropical: 'TROPICAL', space: 'SPACE WX', fema: 'FEMA'};
 const EAS_LV = ['CLEAR', 'INFO', 'ADVISORY', 'WATCH', 'WARNING'];
@@ -2154,13 +2332,26 @@ boxes().forEach(b => b.insertAdjacentHTML('beforeend',
 applyLayout(HB.layout || {});
 function arrange(on) {
   board.classList.toggle('arranging', on); document.body.classList.toggle('arranging-on', on);
-  $('#arrange').textContent = on ? 'Confirm' : 'Arrange';
+  $('#arrange').textContent = on ? '✓ Confirm' : '⠿ Arrange';
   boxes().forEach(b => b.draggable = on);
 }
 const confirmLayout = () => { arrange(false); saveLayout(); toast('Layout saved'); };
 $('#arrange').onclick = () => board.classList.contains('arranging') ? confirmLayout() : arrange(true);
 $('#arr-done').onclick = confirmLayout;
-$('#arr-reset').onclick = () => { applyLayout({order: DEFAULT.map(d => d[0])}); saveLayout(); toast('Back to the standard layout'); };
+// Reset goes back to your saved default if you made one, else to the built-in layout (the order the boxes have in this page)
+let myDefault = HB.layout?.default || null;
+const FACTORY = () => ({order: DEFAULT.map(d => d[0]), spans: Object.fromEntries(DEFAULT)});
+function arrTitles() {
+  $('#arr-reset').title = myDefault ? 'Go back to the layout you saved as default' : 'Go back to the built-in layout (no default saved yet)';
+  $('#arr-factory').hidden = !myDefault;   // only differs from Reset once you've saved your own default
+}
+arrTitles();
+$('#arr-reset').onclick = () => { applyLayout(myDefault || FACTORY()); saveLayout(); toast(myDefault ? 'Back to your default layout' : 'Back to the built-in layout'); };
+$('#arr-factory').onclick = () => { applyLayout(FACTORY()); saveLayout(); toast('Built-in layout. Save as default to make Reset come back to it'); };
+$('#arr-setdef').onclick = async () => {
+  try { myDefault = (await post('/api/layout/default', {layout: layoutNow()})).default; saveLayout(); arrTitles(); toast('Saved as your default layout. Reset comes back to this'); }
+  catch (e) { toast('Default not saved: ' + e.message); }
+};
 board.addEventListener('click', e => {
   const w = e.target.closest('.bx [data-w]'); if (!w) return;
   const b = w.closest('.box'), i = SPANS.indexOf(+b.dataset.span) + +w.dataset.w;
@@ -2194,6 +2385,102 @@ async function loadNews() { try { newsData = await (await fetch('/api/news')).js
 loadTicker(); loadNews(); setInterval(loadTicker, 60000); setInterval(loadNews, 900000);
 loadStatus(); loadRepos(); loadLinks(); setInterval(loadBrowsed, 300000);
 setInterval(loadStatus, 10000); setInterval(() => loadRepos(), 60000);
+
+// ---- first-run welcome + guided tour ----
+// Shown once per browser (localStorage); "Tour" in the header or /#tour brings it back.
+// A step whose box is hidden on this machine (Power on Windows, say) is skipped.
+const TOUR_KEY = 'homebase.tour.v1';
+const TOUR = [
+  {sel: '#search', k: 'Search', t: 'Search or go anywhere',
+    p: 'Type a search or paste a web address and press Enter. Press <kbd>/</kbd> from anywhere on the page to jump straight here.'},
+  {sel: '#ticker', k: 'Ticker', t: 'Prices and trade runs',
+    p: 'Live crypto prices and the best Star Citizen trade loop in each system. Click a system to see the route, or the ship button to pick the ship it is worked out for.'},
+  {sel: '#links-sec', k: 'Links', t: 'Your links, as app icons',
+    p: 'Click an icon to open it. <b>Edit</b> lets you add a link (name, address and an optional group), remove one, or drag icons to reorder and regroup them.'},
+  {sel: '#eas', k: 'Alerts', t: 'Emergency alert board',
+    p: 'Official warnings for where you are, with a condition level from calm to severe. The <b>World Watch</b> tile opens a map of quakes, disasters, outages and recalls worldwide.'},
+  {sel: '#wx', k: 'Weather', t: 'Weather at a glance',
+    p: 'Current conditions and the forecast, refreshed every 10 minutes. If it asks for a ZIP code, use the ZIP button to set your location.'},
+  {sel: '[data-box="health"]', k: 'This PC', t: 'PC health and network',
+    p: 'CPU, memory, disks and temperatures update every few seconds. Next to it, Network shows your public IP and how your connection is doing.'},
+  {sel: '[data-box="power"]', k: 'Power', t: 'Plugs and UPS',
+    p: 'Every smart plug on your network, sorted by room, with 24-hour charts, plus your UPS battery and past outages.'},
+  {sel: '[data-box="apps"]', k: 'Apps', t: 'Your apps, up or down',
+    p: 'A green dot means an app is answering. The buttons on each card restart or stop it and show its log.'},
+  {sel: '[data-box="services"]', k: 'Services & repos', t: 'Services and git repos',
+    p: 'Start, stop or restart background services. Repos lists your git projects and flags any that have changes you haven\'t committed.'},
+  {sel: '[data-box="wire"]', k: 'News', t: 'The wire',
+    p: 'Headlines print onto the teletype paper. Click a folder tab to switch channels, or <b>+ Subject</b> to follow anything you like in a new tab. Hover a tab and click × to remove it.'},
+  {sel: '[data-box="packages"]', k: 'Packages', t: 'Track a delivery',
+    p: 'Paste a tracking number and add a label. homebase works out the carrier and gives you a one-click tracking link.'},
+  {sel: '#arrange', k: 'Layout', t: 'Arrange the page your way',
+    p: 'Click <b>Arrange</b>, then drag boxes to move them and use − / + to make them narrower or wider. Your layout is saved. Come back to this tour any time with <b>Tour</b>.'},
+];
+const tourEl = $('#tour'), tourSpot = tourEl.querySelector('.spot'), tourCard = tourEl.querySelector('.card');
+let tourSteps = [], tourAt = 0;
+const tourVisible = el => { if (!el || el.closest('[hidden]')) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+function tourOpen() {
+  if (board.classList.contains('arranging') || hgrOpen || runOpen) return;
+  tourEl.hidden = false; tourEl.classList.remove('touring');
+  tourEl.querySelector('[data-tour="start"]').focus();
+}
+function tourClose() {
+  tourEl.hidden = true; tourEl.classList.remove('touring'); tourSpot.classList.remove('on');
+  try { localStorage.setItem(TOUR_KEY, new Date().toISOString()); } catch {}
+  if (location.hash === '#tour') history.replaceState(null, '', location.pathname);
+}
+function tourStart() {
+  tourSteps = TOUR.filter(s => tourVisible(document.querySelector(s.sel)));
+  if (!tourSteps.length) return tourClose();
+  tourEl.classList.add('touring');
+  $('#tour-dots').innerHTML = tourSteps.map(() => '<i></i>').join('');
+  tourGo(0);
+}
+function tourGo(i) {
+  tourAt = Math.max(0, Math.min(i, tourSteps.length - 1));
+  const s = tourSteps[tourAt], el = document.querySelector(s.sel), last = tourAt === tourSteps.length - 1;
+  $('#tour-k').textContent = `${s.k} · ${tourAt + 1} of ${tourSteps.length}`;
+  $('#tour-t').textContent = s.t; $('#tour-p').innerHTML = s.p;
+  $('#tour-dots').querySelectorAll('i').forEach((d, n) => d.classList.toggle('on', n === tourAt));
+  tourEl.querySelector('[data-tour="back"]').style.visibility = tourAt ? '' : 'hidden';
+  const nx = tourEl.querySelector('[data-tour="next"]'); nx.textContent = last ? 'Done' : 'Next';
+  tourEl.querySelector('.card [data-tour="skip"]').style.display = last ? 'none' : '';
+  const r = el.getBoundingClientRect();
+  if (r.top < 70 || r.bottom > innerHeight - 20) el.scrollIntoView({behavior: 'smooth', block: r.height > innerHeight * .6 ? 'start' : 'center'});
+  tourPlace(); setTimeout(tourPlace, 420);   // once more after the smooth scroll lands
+  nx.focus({preventScroll: true});
+}
+// put the cut-out over the feature (kept on screen for tall boxes) and the card below it, above it, or over its bottom edge
+function tourPlace() {
+  if (tourEl.hidden || !tourEl.classList.contains('touring')) return;
+  const el = document.querySelector(tourSteps[tourAt].sel); if (!el) return;
+  const pad = 8, r = el.getBoundingClientRect(), vw = innerWidth, vh = innerHeight;
+  const top = Math.max(r.top - pad, 8), bot = Math.min(r.bottom + pad, vh - 8);
+  Object.assign(tourSpot.style, {left: r.left - pad + 'px', top: top + 'px', width: r.width + pad * 2 + 'px', height: Math.max(bot - top, 0) + 'px'});
+  tourSpot.classList.add('on');
+  const cw = tourCard.offsetWidth, ch = tourCard.offsetHeight, gap = 14;
+  let y = bot + gap <= vh - ch - 12 ? bot + gap : top - gap - ch >= 12 ? top - gap - ch : vh - ch - 20;
+  let x = Math.min(Math.max(r.left + r.width / 2 - cw / 2, 16), vw - cw - 16);
+  Object.assign(tourCard.style, {left: x + 'px', top: y + 'px'});
+}
+tourEl.addEventListener('click', e => {
+  const a = e.target.closest('[data-tour]')?.dataset.tour;
+  if (a === 'start') tourStart();
+  else if (a === 'skip') tourClose();
+  else if (a === 'back') tourGo(tourAt - 1);
+  else if (a === 'next') tourAt === tourSteps.length - 1 ? tourClose() : tourGo(tourAt + 1);
+});
+addEventListener('keydown', e => {
+  if (tourEl.hidden) return;
+  if (e.key === 'Escape' || e.key === '/') { e.preventDefault(); e.stopImmediatePropagation(); if (e.key === 'Escape') tourClose(); }
+  else if (!tourEl.classList.contains('touring')) return;
+  else if (e.key === 'ArrowRight') tourAt === tourSteps.length - 1 ? tourClose() : tourGo(tourAt + 1);
+  else if (e.key === 'ArrowLeft') tourGo(tourAt - 1);
+}, true);
+addEventListener('resize', tourPlace); addEventListener('scroll', tourPlace, {passive: true});
+$('#tour-btn').onclick = () => { tourOpen(); };
+let tourSeen = true; try { tourSeen = !!localStorage.getItem(TOUR_KEY); } catch {}
+if (!tourSeen || location.hash === '#tour') setTimeout(tourOpen, 700);   // let the boxes fill in first
 </script>
 </body>
 </html>
