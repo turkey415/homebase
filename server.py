@@ -119,6 +119,34 @@ def clean_layout(data):
     return {"order": order, "spans": spans}
 
 
+PIN_MAX = 12   # pinned ships; the page says the same
+
+
+def ship_now(t):
+    """The ship the trade runs are sized for, and whether it's still the out-of-the-box one."""
+    return {"id": t.get("ship_id"), "name": t.get("ship", ""), "scu": t.get("ship_scu"), "default": not t.get("ship_id")}
+
+
+def set_ship(sid, own=None):
+    """Pick the ship to size trade runs for, or (with own) add/remove it from your hangar."""
+    ship = next((x for x in feeds.ships().get("ships", []) if x["id"] == sid), None)
+    if not ship:
+        raise ValueError("unknown ship")
+    path = CONF / "settings.json"   # edit the file itself, so defaults aren't written into it
+    raw = json.loads(path.read_text()) if path.exists() else {}
+    t = {**load("settings.json")["trade"], **raw.get("trade", {})}
+    if own is None:
+        t.update(ship=ship["name"], ship_scu=ship["scu"], ship_id=ship["id"])
+    else:
+        hangar = [x for x in t.get("hangar", []) if x != ship["id"]]
+        if own and len(hangar) >= PIN_MAX:
+            raise ValueError(f"you can pin up to {PIN_MAX} ships")
+        t["hangar"] = hangar + [ship["id"]] if own else hangar
+    raw["trade"] = t
+    save("settings.json", raw)
+    return {"current": ship_now(t), "hangar": t.get("hangar", [])}
+
+
 def browsed():
     """Frequent and recent sites from this PC's browsers, minus your own links and apps."""
     mine = [l["url"] for l in load("links.json")] + [a["url"] for a in load("apps.json") if a.get("url")]
@@ -701,10 +729,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, load("links.json"))
         if path == "/api/history":
             return self.send(200, browsed())
+        if path == "/api/ships":
+            t = load("settings.json")["trade"]
+            return self.send(200, {**feeds.ships(), **feeds.ship_best(t), "current": ship_now(t),
+                                   "hangar": [int(x) for x in t.get("hangar", []) if str(x).isdigit()]})
         if path == "/api/ticker":
             s = load("settings.json")
             return self.send(200, {"prices": feeds.prices(s["coins"]), "loops": feeds.trade_loops(s["trade"]),
-                                   "trade": s["trade"]})
+                                   "trade": {**s["trade"], "current": ship_now(s["trade"])}})
         if path == "/api/alerts":
             return self.send(200, alerts.board(load("settings.json")["alerts"]))
         if path == "/alerts":
@@ -803,6 +835,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/layout":
                 save("layout.json", clean_layout(data))
                 return self.send(200, {"ok": True})
+            if path == "/api/ship":
+                return self.send(200, set_ship(data.get("id"), data.get("own")))
             if path == "/api/start":
                 app = next(a for a in load("apps.json") if a["id"] == data.get("id") and a.get("start"))
                 start_app(app)

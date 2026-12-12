@@ -221,11 +221,16 @@ td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow
   border-radius: var(--r); padding: 10px 14px 10px 16px; font-size: 12.5px; overflow: hidden; }
 .loop::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--c); }
 .loop.hotl { box-shadow: 0 0 18px color-mix(in srgb, var(--c) 30%, transparent); }
-.loop .p { font-size: 17px; font-weight: 600; color: color-mix(in srgb, var(--c) 50%, white); }
+/* money coming in: one green everywhere */
+:root { --gain: #6fdc9a; }
+.loop .p { font-size: 20px; font-weight: 700; color: var(--gain); }
 /* the two numbers that decide a run: what it makes, and what you need in the bank to start it */
 .loop .hd { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
 .loop .hd .k { display: block; font: 600 9.5px var(--mono); letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
-.loop .need { text-align: right; padding: 3px 9px 4px; border-radius: 7px; background: rgba(255,255,255,.05); border: 1px solid var(--line-2); }
+/* up front cost: money going out, shaded a see-through red everywhere it shows */
+:root { --cost-bg: rgba(230, 70, 70, .16); --cost-line: rgba(230, 90, 90, .45); --cost-text: #ff9b9b; }
+.loop .need { text-align: right; padding: 3px 9px 4px; border-radius: 7px; background: var(--cost-bg); border: 1px solid var(--cost-line); }
+.loop .need .k { color: var(--cost-text); }
 .loop .need b { font-size: 15px; font-weight: 700; color: var(--text); }
 .loop .unit { font-size: 11px; font-weight: 500; color: var(--muted); margin-left: 3px; }
 .loop .old { color: var(--warn); }
@@ -252,7 +257,8 @@ td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow
 .stops .what { min-width: 0; } .stops .what b { color: var(--text); font-weight: 600; }
 .stops .il { color: var(--warn); font-size: 11px; white-space: nowrap; }
 .stops .amt { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--muted); }
-.stops .amt.gain { color: #6fdc9a; font-weight: 600; }
+.stops .amt.gain { color: var(--gain); font-weight: 700; font-size: 1.16em; }
+.stops .amt:not(.gain) { font-style: italic; }   /* what a stop's purchase costs */
 .stops .noback { font-style: italic; color: var(--muted); }
 .loop .m { display: flex; align-items: center; color: var(--muted); font-size: 11px; margin-top: 7px; }
 .loop .m .go { margin-left: auto; color: color-mix(in srgb, var(--c) 70%, white); font-weight: 600; }
@@ -278,8 +284,9 @@ body.run-open { overflow: hidden; }
 .run .stat .k { font: 600 10px var(--mono); letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
 .run .stat .v { font-size: 24px; font-weight: 700; margin-top: 2px; color: var(--text); }
 .run .stat .v small { font-size: 12px; font-weight: 500; color: var(--muted); margin-left: 4px; }
-.run .stat.profit .v { color: color-mix(in srgb, var(--c) 50%, white); }
-.run .stat.cost { border-color: var(--line-2); background: color-mix(in srgb, white 4%, var(--panel)); }
+.run .stat.profit .v { color: var(--gain); font-size: 31px; }
+.run .stat.cost { border-color: var(--cost-line); background: linear-gradient(var(--cost-bg), var(--cost-bg)), var(--panel); }
+.run .stat.cost .k { color: var(--cost-text); }
 .run .stat .s { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
 .run .body { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 .run .card { padding: 14px 16px; border-radius: var(--r); background: var(--panel); border: 1px solid var(--line); }
@@ -296,13 +303,136 @@ body.run-open { overflow: hidden; }
 .run th { text-align: left; font: 600 10px var(--mono); letter-spacing: .8px; text-transform: uppercase; color: var(--muted); padding: 0 0 6px; }
 .run td { padding: 6px 0; border-top: 1px solid var(--line); color: var(--text-2); }
 .run td.n, .run th.n { text-align: right; }
-.run td.g { color: #6fdc9a; font-weight: 600; }
+.run td.g { color: var(--gain); font-weight: 700; }
 .run tr.tot td { color: var(--text); font-weight: 700; }
 .run .notes { margin: 12px 0 0; padding: 0; list-style: none; font-size: 12px; color: var(--text-2); }
 .run .notes li { padding: 3px 0 3px 18px; position: relative; }
 .run .notes li::before { content: "›"; position: absolute; left: 4px; color: var(--c); font-weight: 700; }
 .run .notes li.warn::before { content: "⚠"; left: 0; color: var(--warn); }
 @media (max-width: 1000px) { .run .body { grid-template-columns: 1fr; } .run .hero { grid-template-columns: repeat(2, 1fr); } }
+
+/* which ship the runs are sized for: in the ticker, atop the trade panel and in the run view */
+.shipbtn { display: inline-flex; align-items: center; gap: 7px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line-2);
+  background: var(--raised); color: var(--text-2); font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.shipbtn:hover { border-color: var(--accent); color: var(--text); }
+.shipbtn .mk { width: 20px; height: 20px; font-size: 8.5px; }
+.shipbtn .def { color: var(--muted); font-size: 10.5px; }
+.shipbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 12.5px; color: var(--text-2); }
+.shipbar b { color: var(--text); }
+.shipbar .def { padding: 0 7px; border-radius: 999px; font-size: 10.5px; color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); }
+.shipbar .mine { display: inline-flex; gap: 6px; margin-left: auto; align-items: center; color: var(--muted); font-size: 11.5px; }
+.shipbar .mine button { padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line-2); background: none; color: var(--text-2); font: inherit; font-size: 11.5px; cursor: pointer; }
+.shipbar .mine button:hover, .shipbar .mine button.on { border-color: var(--accent); color: var(--text); }
+.mk { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; font: 800 11px var(--mono); letter-spacing: .3px; color: #fff;
+  background: linear-gradient(160deg, hsl(var(--h) 65% 48%), hsl(var(--h) 60% 28%)); box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
+
+/* the hangar: pick a ship by how big it is and what it earns, not from a name in a list */
+.hgr { position: fixed; inset: 0; z-index: 70; overflow: auto; background: radial-gradient(900px 500px at 80% -10%, rgba(57,135,229,.14), transparent 60%), var(--bg);
+  opacity: 0; transform: translateY(14px); transition: opacity .28s ease, transform .35s cubic-bezier(.2,.8,.2,1); }
+.hgr.on { opacity: 1; transform: none; } .hgr[hidden] { display: none; }
+.hgr .in { max-width: 1300px; margin: 0 auto; padding: 22px 28px 60px; }
+.hgr .top { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 14px; }
+.hgr .back { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--raised); color: var(--text); font-weight: 600; cursor: pointer; }
+.hgr .back:hover { border-color: var(--accent); }
+.hgr h2 { margin: 0; font-size: 20px; }
+.hgr .now { color: var(--muted); font-size: 12.5px; } .hgr .now b { color: var(--text); }
+.hgr .find { display: flex; align-items: center; gap: 7px; flex: 1 1 180px; max-width: 260px; padding: 0 12px; height: 30px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--bg); color: var(--muted); }
+.hgr .find:focus-within { border-color: var(--accent); color: var(--text); }
+.hgr .q { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 12.5px; outline: 0; }
+.hgr .grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-left: 10px; border-left: 1px solid var(--line); }
+.hgr .lbl { font: 600 10px var(--mono); letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
+.hgr .scale { padding: 12px 16px 6px; border-radius: var(--r); background: var(--panel); border: 1px solid var(--line); margin-bottom: 12px; }
+.hgr .scale h3, .hgr .bar h3 { margin: 0 0 4px; font: 600 10.5px var(--mono); letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); display: flex; }
+.hgr .scale h3 span { margin-left: auto; text-transform: none; letter-spacing: 0; font-family: inherit; font-weight: 400; }
+.hgr .scale svg { display: block; width: 100%; height: auto; }
+.hgr .scale .dot { cursor: pointer; } .hgr .scale .dot:hover { fill: #fff; }
+.hgr .in:first-child { padding-bottom: 14px; }
+.hgr .bar { position: sticky; top: 0; z-index: 3; background: linear-gradient(180deg, var(--panel-2), var(--panel)); border-top: 1px solid var(--line); }
+/* under the bar, behind the cards: a long, gentle fade from the bar's colour into the page.
+   Its own sticky layer (not part of the bar) so the cards scroll over it but still under the bar. */
+.hgr .arch { position: sticky; z-index: 1; top: var(--barh, 62px); height: 340px; margin-bottom: -340px; pointer-events: none;
+  background: linear-gradient(180deg, var(--panel) 0%, color-mix(in srgb, var(--panel) 75%, transparent) 15%, color-mix(in srgb, var(--panel) 45%, transparent) 38%,
+    color-mix(in srgb, var(--panel) 20%, transparent) 65%, color-mix(in srgb, var(--panel) 6%, transparent) 85%, transparent); }
+.hgr .barin { max-width: 1300px; margin: 0 auto; padding: 12px 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+/* same parts as the rest of homebase: the header's search pill, .ph labels, .btn buttons joined into segments */
+.hgr .bar .find { height: 36px; flex: 1 1 200px; max-width: 420px; min-width: 180px; background: var(--panel); border-color: var(--line-2); padding: 0 16px; }
+.hgr .bar .find:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(57,135,229,.18); }
+.hgr .bar .q { font-size: 13.5px; }
+.hgr .bar .grp, .hgr .bar .sort { border-left: 0; padding-left: 0; gap: 8px; }
+.hgr .bar .lbl { font: 500 11px var(--sans); letter-spacing: 1.3px; color: var(--text-2); }
+.hgr .bar .seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 7px; background: var(--raised); }
+.hgr .bar .seg > :first-child, .hgr .bar .seg > :first-child .chip { border-radius: 6px 0 0 6px; } .hgr .bar .seg > :last-child { border-radius: 0 6px 6px 0; }
+/* Make: sorts by maker, and opens a list to jump straight to one */
+.hgr .mkdd { position: relative; display: inline-flex; } .hgr .mkdd + .chip { border-left: 1px solid var(--line-2); }
+.hgr .mkmenu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 5; min-width: 200px; max-height: 60vh; overflow: auto; padding: 5px; border-radius: var(--r);
+  background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line-2); box-shadow: 0 14px 34px rgba(0,0,0,.55); }
+.hgr .mkmenu[hidden] { display: none; }
+.hgr .mkmenu button { display: flex; align-items: center; gap: 9px; width: 100%; padding: 7px 10px; border: 0; border-radius: 6px; background: none; color: var(--text); font: 600 12.5px var(--sans); cursor: pointer; text-align: left; }
+.hgr .mkmenu button:hover, .hgr .mkmenu button:focus-visible { background: color-mix(in srgb, var(--mc) 16%, transparent); outline: 0; }
+.hgr .mkmenu i { width: 9px; height: 9px; border-radius: 50%; background: var(--mc); box-shadow: 0 0 8px var(--mc); }
+.hgr .mkmenu small { margin-left: auto; color: var(--muted); font-weight: 400; }
+.hgr .ship { scroll-margin-top: calc(var(--barh, 62px) + 16px); }
+.hgr .bar .chip { border: 0; border-radius: 0; padding: 6px 12px; font-size: 12px; color: var(--text-2); background: none; }
+.hgr .bar .chip + .chip { border-left: 1px solid var(--line-2); }
+.hgr .bar .chip:hover { color: var(--text); background: rgba(255,255,255,.04); }
+.hgr .bar .chip.on { background: var(--accent); color: #fff; }
+.hgr .bar .chip small { color: inherit; opacity: .7; }
+.hgr .bar .sort { margin-left: 0; }
+.hgr .grid-in { padding-top: 18px; position: relative; z-index: 2; }
+.hgr .chip { padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line-2); background: none; color: var(--text-2); font: inherit; font-size: 12px; cursor: pointer; }
+.hgr .chip.on { background: rgba(57,135,229,.18); border-color: var(--accent); color: var(--text); }
+.hgr .chip small { color: var(--muted); margin-left: 4px; }
+.hgr .sort { margin-left: auto; display: flex; gap: 6px; align-items: center; padding-left: 10px; border-left: 1px solid var(--line); }
+.hgr .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.hgr .ship { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: var(--r); cursor: pointer; text-align: left; color: inherit; font: inherit;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--mc, #888) 16%, var(--panel-2)) 0%, var(--panel) 55%, color-mix(in srgb, var(--mc, #888) 5%, var(--panel)) 100%);
+  border: 1px solid color-mix(in srgb, var(--mc, #888) 22%, var(--line)); transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease; }
+.hgr .ship:hover { transform: translateY(-2px); border-color: var(--mc, var(--accent)); box-shadow: 0 8px 22px rgba(0,0,0,.45); }
+.hgr .ship.cur { border-color: var(--good); box-shadow: 0 0 0 1px var(--good); }
+.hgr .ship.flash { animation: shipflash 1.2s ease; }
+@keyframes shipflash { 0%, 60% { box-shadow: 0 0 0 3px var(--accent), 0 0 24px rgba(57,135,229,.6); } }
+.hgr .ship .hd { display: flex; align-items: flex-start; gap: 10px; min-width: 0; min-height: 44px; }
+.hgr .ship .nm { min-width: 0; display: flex; flex-direction: column; }
+.hgr .ship .nm b { font-size: 18px; font-weight: 800; letter-spacing: -.2px; line-height: 1.15; color: #fff; overflow-wrap: anywhere; text-wrap: balance; }
+.hgr .ship .nm b.long { font-size: 15.5px; }
+.hgr .ship .nm span { order: -1; font: 800 10px var(--mono); letter-spacing: 1.3px; text-transform: uppercase; color: var(--mc); }
+.hgr .ship .star { margin-left: auto; flex: none; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line-2); background: none; color: var(--muted); font-size: 15px; cursor: pointer; }
+.hgr .ship .star { font-size: 13px; filter: grayscale(1); opacity: .45; } .hgr .ship .star:hover { opacity: .8; }
+.hgr .ship .star.on { filter: none; opacity: 1; border-color: #ffcf4a; background: rgba(255,207,74,.1); }
+.hgr .ship .art { padding: 8px 6px 6px; border-radius: 7px; background: rgba(0,0,0,.25); }
+.hgr .ship .art svg { display: block; width: 240px; max-width: 100%; height: auto; margin: 0 auto; }
+.hgr .ship .vs { margin: 6px 2px 0; padding: 4px 9px; border-radius: 6px; font-size: 12px; font-weight: 600; line-height: 1.35; }
+.hgr .ship .vs span { display: block; font-weight: 400; opacity: .8; }
+.hgr .ship .vs.up { color: #7fe0a8; background: rgba(111,220,154,.1); border: 1px solid rgba(111,220,154,.25); }
+.hgr .ship .vs.down { color: #ffc27a; background: rgba(255,177,94,.09); border: 1px solid rgba(255,177,94,.25); }
+.hgr .ship .vs.same { color: var(--good); background: rgba(12,163,12,.1); border: 1px solid rgba(12,163,12,.3); }
+.hgr .ship .cpt { display: flex; justify-content: space-between; gap: 6px; padding: 3px 4px 0; font-size: 11px; color: var(--text-2); white-space: nowrap; }
+.hgr .ship .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.hgr .ship .tags span { padding: 1px 7px; border-radius: 4px; font-size: 10.5px; color: var(--text-2); background: rgba(255,255,255,.05); border: 1px solid var(--line); }
+.hgr .ship .earn { padding-top: 7px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: baseline; }
+.hgr .ship .earn b { color: var(--gain); font-size: 17px; }
+.hgr .ship .earn .cost { padding: 0 6px; border-radius: 4px; background: var(--cost-bg); border: 1px solid var(--cost-line); color: var(--cost-text); } .hgr .ship .earn .sys { margin-left: auto; color: var(--c); font-weight: 600; font-size: 11px; }
+.hgr .ship .use { position: absolute; top: -9px; left: 12px; padding: 0 8px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; background: var(--good); color: #062; }
+.hgr .totop { position: fixed; right: 28px; bottom: 28px; z-index: 3; padding: 10px 16px; border-radius: 999px; border: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 22%, var(--panel)); color: var(--text); font: 600 13px var(--sans); cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,.5);
+  opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .2s ease, transform .25s ease; }
+.hgr .totop.on { opacity: 1; transform: none; pointer-events: auto; } .hgr .totop:hover { background: color-mix(in srgb, var(--accent) 40%, var(--panel)); }
+.hgr .ship.pick { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 10px 28px rgba(57,135,229,.3); transform: translateY(-2px); }
+.hgr .confirm { position: fixed; left: 50%; bottom: 22px; z-index: 4; display: flex; align-items: center; gap: 20px; padding: 16px 18px 16px 22px; width: min(980px, calc(100vw - 40px));
+  border-radius: 14px; border: 1px solid color-mix(in srgb, var(--mc, var(--accent)) 50%, var(--line-2));
+  background: linear-gradient(155deg, color-mix(in srgb, var(--mc, #888) 18%, var(--panel-2)), var(--panel) 60%); box-shadow: 0 18px 44px rgba(0,0,0,.6);
+  opacity: 0; transform: translate(-50%, 20px); pointer-events: none; transition: opacity .2s ease, transform .3s cubic-bezier(.2,.8,.2,1); }
+.hgr .confirm.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.hgr .confirm .who { display: flex; flex-direction: column; min-width: 0; } .hgr .confirm .who b { font-size: 21px; font-weight: 800; color: #fff; line-height: 1.15; }
+.hgr .confirm .mkr { font: 800 11.5px var(--mono); letter-spacing: 1.3px; text-transform: uppercase; color: var(--mc); }
+.hgr .confirm .what { color: var(--text); font-size: 15px; line-height: 1.5; } .hgr .confirm .what .g { color: var(--gain); font-size: 17px; }
+.hgr .confirm .what .cost { font-weight: 600; padding: 1px 8px; border-radius: 4px; background: var(--cost-bg); border: 1px solid var(--cost-line); color: var(--cost-text); }
+.hgr .confirm .already { color: var(--good); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.hgr .confirm .no { margin-left: auto; } .hgr .confirm button { padding: 10px 20px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--raised); color: var(--text); font: 700 15px var(--sans); cursor: pointer; white-space: nowrap; }
+.hgr .confirm .ok { background: var(--accent); border-color: var(--accent); color: #fff; } .hgr .confirm .ok:hover { filter: brightness(1.12); } .hgr .confirm .no:hover { border-color: var(--accent); }
+.hgr.picking .totop { bottom: 120px; } .hgr.picking .grid-in { padding-bottom: 130px; }
+.hgr .none { padding: 40px; text-align: center; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .hgr, .hgr .ship { transition: none; } }
 @media (prefers-reduced-motion: reduce) { .run, .loop { transition: none; } }
 /* emergency board: a digital status display, colour follows the condition level */
 .eas { --lc: #39ff88; position: relative; display: grid; grid-template-columns: 210px 1fr; grid-template-rows: auto auto auto; gap: 10px 16px;
@@ -680,6 +810,7 @@ dialog#logdlg::backdrop { background: rgba(0,0,0,.6); }
   </div>
 </div>
 <div class="run" id="run" hidden></div>
+<div class="hgr" id="hgr" hidden></div>
 <div class="arr-bar" id="arr-bar">Drag boxes to move them · − / + to change width<button class="btn" id="arr-reset">Reset</button><button class="btn primary" id="arr-done">Done</button></div>
 <div id="toast"></div>
 <dialog id="logdlg"><div class="lh"><b id="log-title">Log</b><button class="btn" id="log-refresh">Refresh</button><button class="btn" id="log-close">Close</button></div><pre id="log-text"></pre></dialog>
@@ -906,7 +1037,7 @@ const LOOPS_MS = 500, LOOPS_EASE = 'cubic-bezier(.2,.8,.2,1)';
 let loopsAnims = [], loopsEnd = null, loopsSys = null, loopsHtml = {}, loopsData = {}, runShip = '', runMin = 1.5e6;
 function drawLoops() {
   const el = $('#loops');
-  el.innerHTML = loopsSys ? loopsHtml[loopsSys] : ''; el.classList.toggle('on', !!loopsSys);
+  el.innerHTML = loopsSys ? shipBar() + loopsHtml[loopsSys] : ''; el.classList.toggle('on', !!loopsSys);
   document.querySelectorAll('[data-loops]').forEach(c => c.classList.toggle('sel', c.dataset.loops === loopsSys));
 }
 // a chip opens its own system; the same chip again shuts it, another chip swaps to that system
@@ -945,6 +1076,228 @@ function showLoops(sys) {
   };
   Promise.all(anims.map(a => a.finished)).then(() => { if (loopsAnims === anims) loopsEnd?.(); }).catch(() => {});
 }
+// ---------- ship: which hold the runs are sized for, and the hangar to change it ----------
+let shipCur = {}, shipMine = [], shipList = null, shipAt = 0, hgrOpen = false, hgrState = {band: 'all', sort: 'maker', q: ''};
+const makerHue = m => { let h = 0; for (const c of m) h = (h * 33 + c.charCodeAt(0)) % 360; return h; };
+const makerTag = m => (m === 'C.O.' ? 'CO' : m.replace(/[^A-Za-z]/g, '').slice(0, m.length <= 4 ? 4 : 3)).toUpperCase();
+// each maker in roughly its own brand colour, readable on the dark page; anyone else gets a colour from its name
+const MAKER_COL = {RSI: '#4f8dff', Crusader: '#7cc8ff', Origin: '#e9e4d8', Aegis: '#ff5a5f', Anvil: '#9fb6cc', Drake: '#ff8a3d',
+  MISC: '#f2b33d', Argo: '#ffdd33', 'C.O.': '#ff9f5a', Gatac: '#5fe0c8', Banu: '#c792ff', Esperia: '#e0688f', "Grey's": '#b7bec8'};
+const makerCol = m => MAKER_COL[m] || `hsl(${makerHue(m || '?')} 70% 68%)`;
+const mk = (m, cls = '') => `<span class="mk ${cls}" style="--h:${makerHue(m || '?')}" title="${esc(m)}">${esc(makerTag(m || '?'))}</span>`;
+const BANDS = [['small', 'Small', 1, 49], ['medium', 'Medium', 50, 199], ['large', 'Large', 200, 699], ['huge', 'Huge', 700, 1e9]];
+const bandOf = scu => BANDS.find(b => scu >= b[2] && scu <= b[3])[0];
+// a ship's hold: a dial that fills with its size (log scale, your ship as a green ring) beside a pile of
+// crates, one cube per largest crate it carries (48 at most), both coloured by size class
+const BAND_COL = {small: '#8fb8ee', medium: '#6fdc9a', large: '#ffcf4a', huge: '#ff9b6b'};
+function holdArt(s) {
+  const max = Math.max(...shipList.map(x => x.scu), 1000), lg = v => Math.log10(v + 1) / Math.log10(max + 1);
+  const col = makerCol(s.maker), r = 36, cx = 50, cy = 54, a0 = 150, sw = 240;
+  const pt = a => [cx + r * Math.cos(a * Math.PI / 180), cy + r * Math.sin(a * Math.PI / 180)];
+  const arc = (f, c, o) => { const [x0, y0] = pt(a0), [x1, y1] = pt(a0 + sw * Math.max(f, .01));
+    return `<path d="M${x0},${y0} A${r},${r} 0 ${sw * f > 180 ? 1 : 0} 1 ${x1},${y1}" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round" stroke-opacity="${o}"/>`; };
+  const [mx, my] = pt(a0 + sw * lg(shipCur.scu || 1));
+  const n = Math.ceil(s.scu / (s.box || 32)), S = 11, cos = S * .866, ox = 168, oy = 64, cubes = [];
+  for (let i = 0; i < Math.min(n, 48); i++) { const k = i % 12; cubes.push({c: k % 4, r: Math.floor(k / 4), z: Math.floor(i / 12)}); }
+  cubes.sort((a, b) => a.z - b.z || (a.c + a.r) - (b.c + b.r));
+  const cube = ({c, r: w, z}) => { const x = ox + (c - w) * cos, y = oy + (c + w) * S / 2 - z * S;
+    return `<path d="M${x},${y - S} l${cos},${S / 2} l${-cos},${S / 2} l${-cos},${-S / 2}Z" fill="${col}" fill-opacity=".85"/><path d="M${x - cos},${y - S / 2} l${cos},${S / 2} v${S} l${-cos},${-S / 2}Z" fill="${col}" fill-opacity=".5"/><path d="M${x},${y} l${cos},${-S / 2} v${S} l${-cos},${S / 2}Z" fill="${col}" fill-opacity=".3"/>`; };
+  return `<svg viewBox="0 0 240 100">${arc(1, '#fff', .07)}${arc(lg(s.scu), col, .95)}
+    ${isCur(s) || !shipCur.scu ? '' : `<circle cx="${mx}" cy="${my}" r="4" fill="var(--bg)" stroke="var(--good)" stroke-width="2"><title>Your ship: ${shipCur.scu} SCU</title></circle>`}
+    <text x="${cx}" y="${cy + 2}" text-anchor="middle" style="font:800 14px var(--sans);fill:#fff">${s.scu.toLocaleString()}</text>
+    <text x="${cx}" y="${cy + 15}" text-anchor="middle" style="font:9px var(--mono);fill:var(--muted)">SCU</text>${cubes.map(cube).join('')}</svg>`;
+}
+function shipBtn(c) {
+  if (!c) return '';
+  return `<button class="shipbtn" data-hangar title="Change the ship trade runs are worked out for">${esc(c.name || 'Ship')} · ${c.scu || '?'} SCU${c.default ? ' <span class="def">default</span>' : ''} ▾</button>`;
+}
+// the ship in use: by id once picked; the out-of-the-box default ("C2 Hercules", 696) by name and hold
+const isCur = s => shipCur.id ? s.id === shipCur.id : s.scu === shipCur.scu && s.name.startsWith(shipCur.name || ' ');
+const shipMakerOf = c => shipList?.find(s => c.id ? s.id === c.id : isCur(s))?.maker || (/(C2|M2|A2) Hercules/.test(c.name || '') ? 'Crusader' : '');
+// the quick-switch row shows a few pins (the ship in use always among them); the rest are a click away in the Hangar
+const PIN_SHOW = 5, PIN_MAX = 12;
+const pinRow = mine => { const cur = mine.find(isCur), rest = mine.filter(s => s !== cur); return (cur ? [cur, ...rest] : rest).slice(0, PIN_SHOW); };
+function shipBar() {
+  const c = shipCur, mine = (shipList || []).filter(s => shipMine.includes(s.id));
+  return `<div class="shipbar"><span>Worked out for <b>${esc(c.name || '?')}</b> · ${c.scu || '?'} SCU hold</span>${c.default ? '<span class="def" title="Out of the box homebase sizes runs for a C2 Hercules. Pick your own ship.">default</span>' : ''}
+    <button class="shipbtn" data-hangar>Change ship ▾</button>
+    ${mine.length ? `<span class="mine">My Pinned Ships:${pinRow(mine).map(s => `<button data-ship="${s.id}" class="${isCur(s) ? 'on' : ''}">${esc(s.name)}</button>`).join('')}${mine.length > PIN_SHOW ? `<button data-hangar="pinned" title="See all your pinned ships">+${mine.length - PIN_SHOW} more</button>` : ''}</span>` : ''}</div>`;
+}
+async function loadShips(force) {
+  if (shipList && !force && Date.now() - shipAt < 300000) return;
+  const d = await (await fetch('/api/ships')).json();
+  shipList = (d.ships || []).map(s => ({...s, best: d.best?.[s.scu] || d.best?.[String(s.scu)] || null}));
+  shipMine = (d.hangar || []).map(Number); shipCur = d.current || shipCur; shipAt = Date.now();
+}
+async function useShip(id) {
+  const s = shipList?.find(x => x.id === id); if (!s) return;
+  try { const r = await post('/api/ship', {id}); shipCur = r.current; } catch (e) { return toast('Could not change ship: ' + e.message); }
+  toast(`Trade runs now worked out for ${s.name} (${s.scu} SCU)`);
+  if (hgrOpen || runOpen) history.go(-(+hgrOpen + +runOpen)); else { hgrOpen = false; }
+  await loadTicker();
+}
+async function ownShip(id, own) {
+  if (own && shipMine.length >= PIN_MAX) return toast(`You can pin up to ${PIN_MAX} ships. Unpin one to make room.`);
+  try { const r = await post('/api/ship', {id, own}); shipMine = (r.hangar || []).map(Number); } catch (e) { return toast(e.message); }
+  drawHangar(); drawLoops();
+}
+// the cargo scale: every ship on one line by hold size (log scale), size bands shaded, a few well-known ships named
+function scaleSvg(list) {
+  const W = 1200, H = 150, L = 30, R = W - 30, AX = 104, max = Math.max(...shipList.map(s => s.scu), 1000);
+  const x = scu => L + (R - L) * Math.log10(scu) / Math.log10(max);
+  const marks = ['Cutlass Black', 'Freelancer MAX', 'Constellation Taurus', 'Caterpillar', 'C2 Hercules Starlifter', 'Hull C'];
+  const shown = new Set(list.map(s => s.id));
+  // ships with near the same hold stack upward from the axis, under the band names
+  const stack = {}; const dots = shipList.map(s => { const k = Math.round(x(s.scu) / 7); stack[k] = (stack[k] || 0) + 1;
+    return `<circle class="dot" data-pick="${s.id}" cx="${x(s.scu)}" cy="${AX - 4 - Math.min(stack[k] - 1, 9) * 6}" r="${isCur(s) ? 6 : 3}"
+      fill="${isCur(s) ? 'var(--good)' : makerCol(s.maker)}" fill-opacity="${isCur(s) || shown.has(s.id) ? 1 : .2}"${shipMine.includes(s.id) && !isCur(s) ? ' stroke="#fff" stroke-width="1.6"' : ''}><title>${esc(s.name)} · ${s.scu} SCU</title></circle>`; }).join('');
+  const bands = BANDS.map(([k, name, lo, hi], i) => { const a = x(Math.max(lo, 1)), b = x(Math.min(hi + 1, max));
+    return `<rect x="${a}" y="22" width="${b - a}" height="${AX - 20}" fill="${i % 2 ? 'rgba(255,255,255,.025)' : 'rgba(255,255,255,.05)'}" data-band="${k}" style="cursor:pointer"/><text x="${(a + b) / 2}" y="36" text-anchor="middle" data-band="${k}" style="cursor:pointer;font:600 11px var(--mono);letter-spacing:1px;fill:${hgrState.band === k ? 'var(--accent)' : 'var(--muted)'};text-transform:uppercase">${name}</text>`; }).join('');
+  // landmark names under the axis, dropping to the next row when they'd touch
+  const rows = [];
+  const labels = marks.map(n => shipList.find(s => s.name === n)).filter(Boolean).map(s => {
+    const t = `${s.name.replace(' Starlifter', '')} · ${s.scu}`, w = t.length * 6.2, cx = x(s.scu);
+    let r = 0; while ((rows[r] || []).some(([a, b]) => cx - w / 2 < b + 10 && cx + w / 2 > a - 10)) r++;
+    (rows[r] = rows[r] || []).push([cx - w / 2, cx + w / 2]); const y = AX + 18 + r * 14;
+    return `<line x1="${cx}" x2="${cx}" y1="${AX}" y2="${y - 10}" stroke="rgba(255,255,255,.2)"/><text x="${cx}" y="${y}" text-anchor="middle" style="font:11px var(--sans);fill:var(--text-2)">${esc(t)}</text>`; }).join('');
+  const ticks = [1, 10, 100, 1000].filter(t => t <= max).map(t => `<text x="${x(t)}" y="14" text-anchor="middle" style="font:10px var(--mono);fill:var(--muted)">${t} SCU</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}">${bands}${ticks}<line x1="${L}" x2="${R}" y1="${AX}" y2="${AX}" stroke="rgba(255,255,255,.15)"/>${labels}${dots}</svg>`;
+}
+function hangarList() {
+  const q = hgrState.q.trim().toLowerCase();
+  let list = shipList.filter(s => (hgrState.band === 'all' || (hgrState.band === 'mine' ? shipMine.includes(s.id) : bandOf(s.scu) === hgrState.band))
+    && (!q || (s.name + ' ' + s.maker + ' ' + s.full).toLowerCase().includes(q)));
+  const by = {scu: (a, b) => b.scu - a.scu, profit: (a, b) => (b.best?.profit || 0) - (a.best?.profit || 0),
+    cheap: (a, b) => (a.best?.invest ?? 9e12) - (b.best?.invest ?? 9e12),
+    maker: (a, b) => a.maker.localeCompare(b.maker) || b.scu - a.scu}[hgrState.sort];
+  return list.sort((a, b) => (shipMine.includes(b.id) - shipMine.includes(a.id)) || by(a, b));
+}
+// how this ship's hold compares with the one you fly, in words: up/down arrow, how many times or what share, and the SCU difference
+function holdVs(s, cur, ratio) {
+  if (cur) return '<div class="vs same">● This is your current ship</div>';
+  if (!shipCur.scu) return '';
+  const mine = esc((shipCur.name || 'ship').replace(' Starlifter', '')), d = s.scu - shipCur.scu;
+  if (!d) return `<div class="vs same">= Same hold as your ${mine}</div>`;
+  const how = ratio >= 1.95 ? `${ratio >= 10 ? Math.round(ratio) : ratio.toFixed(1)}× the hold of your ${mine}`
+    : ratio > 1 ? `${Math.round((ratio - 1) * 100)}% more hold than your ${mine}`
+    : `${ratio < .01 ? '<1' : Math.round((1 - ratio) * 100)}% less hold than your ${mine}`;
+  return `<div class="vs ${d > 0 ? 'up' : 'down'}" title="Compared with the ship trade runs use now">${d > 0 ? '▲' : '▼'} ${how} <span>(${d > 0 ? '+' : '−'}${Math.abs(d).toLocaleString()} SCU)</span></div>`;
+}
+function shipCard(s) {
+  const cur = isCur(s), ratio = shipCur.scu ? s.scu / shipCur.scu : 0;
+  return `<div class="ship${cur ? ' cur' : ''}" style="--mc:${makerCol(s.maker)}" data-maker="${esc(s.maker)}" data-use="${s.id}" role="button" tabindex="0" title="Work out trade runs for the ${esc(s.name)}">
+    ${cur ? '<span class="use">In use</span>' : ''}
+    <div class="hd"><div class="nm"><span>${esc(s.maker)}</span><b class="${s.name.length > 22 ? 'long' : ''}" title="${esc(s.full)}">${esc(s.name)}</b></div>
+      <button class="star${shipMine.includes(s.id) ? ' on' : ''}" data-own="${s.id}" title="${shipMine.includes(s.id) ? 'Unpin' : 'Pin to My Pinned Ships'}">📌</button></div>
+    <div class="art">${holdArt(s)}<div class="cpt"><b style="color:${makerCol(s.maker)}">${BANDS.find(b => b[0] === bandOf(s.scu))[1]} hauler</b>
+      <span>${s.box ? '' : '≈'}${Math.ceil(s.scu / (s.box || 32))} × ${s.box || 32} SCU crates</span>
+</div>${holdVs(s, cur, ratio)}</div>
+    <div class="tags">${s.pad ? `<span>Pad ${esc(s.pad)}</span>` : ''}${s.crew ? `<span>Crew ${esc(s.crew.replace(',', '–'))}</span>` : ''}</div>
+    <div class="earn">${s.best ? `Best run <b>+${aU(s.best.profit)}</b> <span class="cost" title="Up front cost">needs ${aU(s.best.invest)}</span><span class="sys sysc ${esc(s.best.system)}">${esc(s.best.system)}</span>` : 'No run worth flying right now'}</div></div>`;
+}
+function drawHangar() {
+  if (!hgrOpen) return;
+  const list = hangarList(), el = $('#hgr .grid');
+  $('#hgr .scale-svg').innerHTML = scaleSvg(list);
+  $('#hgr .count').textContent = `${list.length}/${shipList.length}`;
+  document.querySelectorAll('#hgr [data-band-chip]').forEach(c => c.classList.toggle('on', c.dataset.bandChip === hgrState.band));
+  document.querySelectorAll('#hgr [data-sort]').forEach(c => c.classList.toggle('on', c.dataset.sort === hgrState.sort));
+  $('#hgr .mine-n').textContent = shipMine.length;
+  el.innerHTML = list.map(shipCard).join('') || '<div class="none">No ships match. Try another size or clear the search.</div>';
+  if (hgrPick) el.querySelector(`[data-use="${hgrPick}"]`)?.classList.add('pick');
+}
+async function openHangar() {
+  const el = $('#hgr');
+  try { await loadShips(); } catch (e) { return toast('Could not load ships: ' + e.message); }
+  el.innerHTML = `<div class="in">
+    <div class="top"><button class="back" id="hgr-back">← Back</button><div><h2>Choose your ship</h2>
+      <div class="now">Trade runs are worked out for <b>${esc(shipCur.name || '?')}</b> · ${shipCur.scu || '?'} SCU${shipCur.default ? ' (the default)' : ''}. Pick a ship you own or want to try.</div></div></div>
+    <div class="scale"><h3>Cargo scale<span>every ship by hold size · click a dot · dots in maker colours · green is yours in use · white ring is 📌 pinned</span></h3><div class="scale-svg"></div></div></div>
+    <div class="bar"><div class="barin"><label class="find"><svg viewBox="0 0 24 24" width="14" height="14"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16.5 16.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <input class="q" id="hgr-q" placeholder="Search ships or makers" autocomplete="off" value="${esc(hgrState.q)}"></label>
+      <span class="grp"><span class="lbl">Show</span><span class="seg"><button class="chip" data-band-chip="all">All</button><button class="chip" data-band-chip="mine">📌 Pinned<small class="mine-n"></small></button>
+      ${BANDS.map(([k, n, lo, hi]) => `<button class="chip" data-band-chip="${k}" title="${hi > 1e8 ? lo + '+' : lo + '–' + hi} SCU hold">${n}</button>`).join('')}
+      </span></span><span class="sort"><span class="lbl">Sort by</span><span class="seg"><span class="mkdd"><button class="chip" data-sort="maker" aria-haspopup="true" title="Sort by maker, or jump to one">Make ▾</button><div class="mkmenu" hidden></div></span><button class="chip" data-sort="scu">Biggest Hold</button><button class="chip" data-sort="profit">Best Run</button><button class="chip" data-sort="cheap">Cheapest Start</button></span></span>
+      <span class="count" style="color:var(--muted);font-size:11.5px;white-space:nowrap"></span></div></div>
+    <div class="arch"></div>
+    <div class="in grid-in"><div class="grid"></div></div>
+    <div class="confirm" id="hgr-confirm" aria-live="polite"></div>
+    <button class="totop" id="hgr-top" title="Back to top" aria-label="Back to top"><svg viewBox="0 0 16 16" width="13" height="13" style="vertical-align:-2px;margin-right:6px"><path d="M3 2.5h10M8 14V6M4.5 9.5 8 6l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Back to Top</button>`;
+  el.hidden = false; el.scrollTop = 0; document.body.classList.add('run-open'); el.offsetHeight; el.classList.add('on'); hgrOpen = true;
+  history.pushState({hangar: true}, '', '#hangar');
+  drawHangar();
+  $('#hgr-back').onclick = () => history.back();
+  const bar = el.querySelector('.bar'), fit = () => el.style.setProperty('--barh', bar.offsetHeight + 'px');
+  fit(); new ResizeObserver(fit).observe(bar);
+  const top = $('#hgr-top');
+  top.onclick = () => el.scrollTo({top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+  el.onscroll = () => top.classList.toggle('on', el.scrollTop > 600);
+  $('#hgr-q').oninput = e => { hgrState.q = e.target.value; drawHangar(); };
+}
+// the Make list: every maker in its colour with how many ships it has; picking one scrolls to its first ship
+function toggleMakers(show) {
+  const m = $('#hgr .mkmenu'); show = show ?? m.hidden;
+  if (show) { const n = {}; shipList.forEach(s => n[s.maker] = (n[s.maker] || 0) + 1);
+    m.innerHTML = Object.keys(n).sort((a, b) => a.localeCompare(b)).map(k => `<button data-jump="${esc(k)}" style="--mc:${makerCol(k)}"><i></i>${esc(k)}<small>${n[k]}</small></button>`).join(''); }
+  m.hidden = !show;
+}
+function jumpMaker(k) {
+  hgrState.sort = 'maker'; hgrState.q = ''; $('#hgr-q').value = '';
+  if (hgrState.band !== 'all' && !hangarList().some(s => s.maker === k)) hgrState.band = 'all';
+  drawHangar();
+  const card = [...document.querySelectorAll('#hgr .ship')].find(c => c.dataset.maker === k && !shipMine.includes(+c.dataset.use))
+    || $(`#hgr .ship[data-maker="${CSS.escape(k)}"]`);
+  if (!card) return;
+  card.scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+  card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 1300);
+}
+document.addEventListener('click', e => { const m = $('#hgr .mkmenu'); if (m && !m.hidden && !e.target.closest('.mkdd')) m.hidden = true; });
+// picking a card only selects it; the bar at the bottom asks to confirm before runs are recalculated
+let hgrPick = null;
+function pickShip(id) {
+  hgrPick = id; const s = shipList.find(x => x.id === id), box = $('#hgr-confirm');
+  document.querySelectorAll('#hgr .ship.pick').forEach(c => c.classList.remove('pick'));
+  if (!s) { box.classList.remove('on'); $('#hgr').classList.remove('picking'); return; }
+  $(`#hgr .ship[data-use="${id}"]`)?.classList.add('pick');
+  const best = s.best ? `Best run <b class="g">+${aU(s.best.profit)}</b> <span class="cost">needs ${aU(s.best.invest)}</span>` : 'No run worth flying right now';
+  box.style.setProperty('--mc', makerCol(s.maker));
+  box.innerHTML = `<div class="who"><span class="mkr">${esc(s.maker)}</span><b>${esc(s.name)}</b></div>
+    <div class="what">${s.scu.toLocaleString()} SCU hold · ${best}</div>
+    ${isCur(s) ? '<span class="already">Already in use</span>' : ''}
+    <button class="no" id="hgr-no">Cancel</button><button class="ok" id="hgr-ok">${isCur(s) ? 'Keep this ship' : 'Confirm ship'}</button>`;
+  box.classList.add('on'); $('#hgr').classList.add('picking');
+  $('#hgr-ok').focus({preventScroll: true});
+}
+function closeHangar() {
+  if (!hgrOpen) return; hgrOpen = false; pickShip(null);
+  const el = $('#hgr'); el.classList.remove('on'); if (!runOpen) document.body.classList.remove('run-open');
+  setTimeout(() => { if (!hgrOpen) el.hidden = true; }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350);
+}
+$('#hgr').addEventListener('click', e => {
+  const own = e.target.closest('[data-own]'); if (own) { e.stopPropagation(); return ownShip(+own.dataset.own, !own.classList.contains('on')); }
+  const band = e.target.closest('[data-band-chip]') || e.target.closest('[data-band]');
+  if (band) { const k = band.dataset.bandChip || band.dataset.band; hgrState.band = hgrState.band === k && k !== 'all' ? 'all' : k; return drawHangar(); }
+  const jump = e.target.closest('[data-jump]');
+  if (jump) { $('#hgr .mkmenu').hidden = true; return jumpMaker(jump.dataset.jump); }
+  const sort = e.target.closest('[data-sort]');
+  if (sort?.dataset.sort === 'maker') { hgrState.sort = 'maker'; drawHangar(); return toggleMakers(); }
+  if (sort) { hgrState.sort = sort.dataset.sort; return drawHangar(); }
+  const dot = e.target.closest('[data-pick]');
+  if (dot) { hgrState.band = 'all'; hgrState.q = ''; $('#hgr-q').value = ''; drawHangar();
+    const card = $(`#hgr [data-use="${dot.dataset.pick}"]`); card?.scrollIntoView({block: 'center', behavior: 'smooth'}); card?.classList.add('flash');
+    return setTimeout(() => card?.classList.remove('flash'), 1300); }
+  if (e.target.closest('#hgr-ok')) return hgrPick && useShip(hgrPick);
+  if (e.target.closest('#hgr-no')) return pickShip(null);
+  const use = e.target.closest('[data-use]'); if (use) pickShip(+use.dataset.use);
+});
+$('#hgr').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-use]')) { e.preventDefault(); pickShip(+e.target.dataset.use); } });
+document.addEventListener('click', e => {
+  const h = e.target.closest('[data-hangar]');
+  if (h) { e.preventDefault(); e.stopPropagation(); if (h.dataset.hangar === 'pinned') { hgrState.band = 'mine'; hgrState.q = ''; } return openHangar(); }
+  const sh = e.target.closest('.shipbar [data-ship]'); if (sh) { e.stopPropagation(); loadShips().then(() => useShip(+sh.dataset.ship)); }
+}, true);
+loadShips().then(() => { if (loopsSys) drawLoops(); }).catch(() => {});
+
 // ---------- run view: one trade run over the whole page ----------
 // the planet a stop belongs to: a Lagrange point's own name wins (UEX's planet field is sometimes off),
 // numbered names (Pyro VI) become their common ones (Terminus)
@@ -1020,7 +1373,7 @@ function runView(sys, i) {
       <div class="stat profit"><div class="k">Profit per loop</div><div class="v">${l.profit >= runMin ? '🔥 ' : ''}+${aU(l.profit)}<small>aUEC</small></div><div class="s">${aUfull(l.profit)} aUEC</div></div>
       <div class="stat cost"><div class="k">Up front cost</div><div class="v">${aU(l.invest)}<small>aUEC</small></div><div class="s">cash to buy the first load</div></div>
       <div class="stat"><div class="k">Return on cash</div><div class="v">${roi.toFixed(0)}%</div><div class="s">profit ÷ up front cost</div></div>
-      <div class="stat"><div class="k">Ship</div><div class="v" style="font-size:18px">${esc(runShip)}</div><div class="s">${loopsDataScu} SCU hold · prices ${ageTxt(l.age_h)} old</div></div>
+      <div class="stat"><div class="k">Ship</div><div class="v" style="font-size:18px">${esc(runShip)}</div><div class="s">${loopsDataScu} SCU hold${shipCur.default ? ' (default)' : ''} · <a href="#" data-hangar style="color:var(--accent)">change ship</a></div></div>
     </div>
     <div class="body">
       <div class="card"><h3>Map<span>schematic · not to scale</span></h3>${runMap(sys, l, v.planets || [])}</div>
@@ -1058,9 +1411,9 @@ function closeRun() {
   const done = () => { if (!runOpen) el.hidden = true; };
   matchMedia('(prefers-reduced-motion: reduce)').matches ? done() : setTimeout(done, 350);
 }
-addEventListener('popstate', () => { if (runOpen && history.state?.run !== true) closeRun(); });
-if (location.hash === '#run') history.replaceState(null, '', location.pathname);   // a reload doesn't bring a run view back
-addEventListener('keydown', e => { if (e.key === 'Escape' && runOpen) history.state?.run ? history.back() : closeRun(); });
+addEventListener('popstate', () => { if (hgrOpen && history.state?.hangar !== true) closeHangar(); if (runOpen && !history.state?.run && !history.state?.hangar) closeRun(); });
+if (location.hash === '#run' || location.hash === '#hangar') history.replaceState(null, '', location.pathname);   // a reload doesn't bring a run view back
+addEventListener('keydown', e => { if (e.key !== 'Escape') return; const mm = $('#hgr .mkmenu'); if (mm && !mm.hidden) return mm.hidden = true; if (hgrOpen && hgrPick) return pickShip(null); if (hgrOpen) history.back(); else if (runOpen) history.state?.run ? history.back() : closeRun(); });
 $('#loops').addEventListener('click', e => { const c = e.target.closest('[data-run]'); if (!c) return; const [sys, i] = c.dataset.run.split('|'); openRun(sys, +i); });
 async function loadTicker() {
   let d; try { d = await (await fetch('/api/ticker')).json(); } catch { return; }
@@ -1081,7 +1434,8 @@ async function loadTicker() {
     const l = v.loops[0], hot = l.profit >= min;
     return `<span class="schip sysc ${esc(sys)}${hot ? ' hot' : ''}${sys === loopsSys ? ' sel' : ''}" data-loops="${esc(sys)}" title="${esc(l.out.commodity)} ${esc(l.out.from)} → ${esc(l.out.to)}${l.back ? ', ' + esc(l.back.commodity) + ' back' : ''}"><i></i>${hot ? '🔥 ' : ''}${esc(sys)} <b>+${aU(l.profit)}</b></span>`;
   }).join('');
-  loopsData = bys; runShip = d.trade.ship || ''; runMin = min; loopsDataScu = d.loops.ship_scu || '';
+  loopsData = bys; runShip = d.trade.ship || ''; runMin = min; loopsDataScu = d.loops.ship_scu || ''; shipCur = d.trade.current || {};
+  shipMine = (d.trade.hangar || []).map(Number);
   loopsHtml = Object.fromEntries(Object.entries(bys).map(([sys, v]) => [sys, `<div class="lcol sysc ${esc(sys)}"><h4>${esc(sys)} <span>${v.window_h > 24 ? 'prices up to ' + Math.round(v.window_h / 24) + ' days old' : 'prices from the last 24 h'} · UEX</span></h4><div class="lgrid">` +
     v.loops.map((l, i) => `<div class="loop${l.profit >= min ? ' hotl' : ''}" data-run="${esc(sys)}|${i}" title="Open the full route"><div class="hd">
         <div><span class="k">Profit per loop</span><div class="p">${l.profit >= min ? '🔥 ' : ''}+${aU(l.profit)}<span class="unit">aUEC</span></div></div>
@@ -1092,7 +1446,7 @@ async function loadTicker() {
   if (loopsSys && !loopsHtml[loopsSys]) loopsSys = null;
   if (!loopsAnims.length) drawLoops();
   const alert = chips;
-  $('#ticker').innerHTML = coins + alert + `<span class="sp"></span><span class="tm">${esc(d.trade.ship || '')} ${d.loops.ship_scu || ''} SCU · 🔥 at ${aU(min)}+ · ${d.loops.t ? 'UEX ' + ago(d.loops.t) : esc(d.loops.error || '')}</span>`;
+  $('#ticker').innerHTML = coins + alert + `<span class="sp"></span><span class="tm">${shipBtn(d.trade.current)} · 🔥 at ${aU(min)}+ · ${d.loops.t ? 'UEX ' + ago(d.loops.t) : esc(d.loops.error || '')}</span>`;
   document.querySelectorAll('[data-loops]').forEach(b => b.onclick = () => showLoops(b.dataset.loops));
   if (location.hash === '#loops' && !loopsSys && Object.keys(loopsHtml).length) { loopsSys = Object.keys(loopsHtml)[0]; drawLoops(); }
 }

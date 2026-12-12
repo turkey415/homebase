@@ -2,6 +2,7 @@
 
 Each fetch is cached so the page can poll freely without hammering anyone.
 """
+import html
 import json
 import threading
 import time
@@ -125,7 +126,28 @@ def _loops(rows, terms, comms, scu, now):
     return loops
 
 
-def trade_loops(cfg):
+def _uex_raw(systems):
+    """Everything the trade runs are worked out from, fetched once every 30 min for all ship sizes."""
+    def fetch():
+        terms = {t["id"]: t for t in _uex("terminals")}
+        comms = {c["id"]: c for c in _uex("commodities")}
+        rows = _uex("commodities_prices_all")
+        # planets in orbital order (from their Stanton I / Pyro II names), for the run map
+        roman = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6, "VII": 7, "VIII": 8}
+        planets = {}
+        try:
+            for p in _uex("planets"):
+                if p.get("is_available_live") and p.get("star_system_name") in systems:
+                    n = roman.get((p.get("name_origin") or "").rsplit(" ", 1)[-1], 9)
+                    planets.setdefault(p["star_system_name"], []).append((n, p["name"], p.get("name_origin") or p["name"]))
+        except (OSError, ValueError):
+            pass
+        return {"terms": terms, "comms": comms, "rows": rows, "t": time.time(),
+                "planets": {k: [{"name": n, "origin": o} for _, n, o in sorted(v)] for k, v in planets.items()}}
+    return cached("uexraw", 1800, fetch)
+
+
+def trade_loops(cfg, scu=None):
     """Best round trips right now for one ship, from player-reported UEX prices.
 
     A leg is buy at A, sell at B, same star system, sized to the ship and to the
@@ -133,15 +155,17 @@ def trade_loops(cfg):
     B->A (or flying back empty). Prices from the last `fresh_hours` are used; a
     system with nothing that recent (Nyx gets few reports) falls back to older
     prices so every system still gets its best loop, with the age shown.
+    scu overrides the ship's hold (the ship picker works out every ship this way).
     """
-    scu = cfg.get("ship_scu", 696)
+    scu = int(scu or cfg.get("ship_scu", 696))
     windows = [cfg.get("fresh_hours", 24), 72, 168, 720]
     systems = cfg.get("systems", ["Stanton", "Pyro", "Nyx"])
+    raw = _uex_raw(tuple(systems))
+    if "error" in raw:
+        return {"error": raw["error"], "by_system": {}, "ship_scu": scu}
 
-    def fetch():
-        terms = {t["id"]: t for t in _uex("terminals")}
-        comms = {c["id"]: c for c in _uex("commodities")}
-        rows, now = _uex("commodities_prices_all"), time.time()
+    def work():
+        terms, comms, rows, now = raw["terms"], raw["comms"], raw["rows"], raw["t"]
         fresh = [r for r in rows if now - (r.get("date_modified") or 0) < windows[0] * 3600]
         loops = _loops(fresh, terms, comms, scu, now)
         by_system = {}
@@ -162,22 +186,56 @@ def trade_loops(cfg):
                 if len(got) >= 3:
                     break
             if got:
-                by_system[sysname] = {"loops": got, "window_h": used}
-        # planets in orbital order (from their Stanton I / Pyro II names), for the run map
-        roman = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6, "VII": 7, "VIII": 8}
-        planets = {}
-        try:
-            for p in _uex("planets"):
-                if p.get("is_available_live") and p.get("star_system_name") in systems:
-                    n = roman.get((p.get("name_origin") or "").rsplit(" ", 1)[-1], 9)
-                    planets.setdefault(p["star_system_name"], []).append((n, p["name"], p.get("name_origin") or p["name"]))
-        except (OSError, ValueError):
-            pass
-        for sysname, v in by_system.items():
-            v["planets"] = [{"name": name, "origin": origin} for _, name, origin in sorted(planets.get(sysname, []))]
+                by_system[sysname] = {"loops": got, "window_h": used, "planets": raw["planets"].get(sysname, [])}
         return {"loops": loops[:10], "by_system": by_system, "ship_scu": scu, "t": now, "prices": len(fresh)}
 
-    return cached("loops", 1800, fetch)
+    # keyed by the price download too, so a new download is never mixed with old results
+    return cached(f"loops:{scu}:{windows[0]}:{raw['t']}", 1800, work)
+
+
+_MAKERS = {"Musashi Industrial and Starflight Concern": "MISC", "Roberts Space Industries": "RSI",
+           "Consolidated Outland": "C.O.", "Crusader Industries": "Crusader", "Origin Jumpworks": "Origin"}
+
+
+def _maker(name):
+    """The name players use: MISC, RSI, Drake, Anvil..."""
+    name = html.unescape(name)   # UEX sends some names HTML-escaped ("Grey&apos;s")
+    return _MAKERS.get(name) or (name.split(" ")[0] if name else "")
+
+
+def ships():
+    """Ships with a cargo hold, from UEX: what the ship picker shows."""
+    def fetch():
+        out = []
+        for v in _uex("vehicles"):
+            if not (v.get("is_spaceship") and (v.get("scu") or 0) > 0):
+                continue
+            boxes = [int(x) for x in str(v.get("container_sizes") or "").split(",") if x.strip().isdigit()]
+            out.append({"id": v["id"], "name": v.get("name") or v.get("name_full") or "?", "full": v.get("name_full") or "",
+                        "maker": _maker(v.get("company_name") or ""),
+                        "scu": int(v["scu"]), "pad": v.get("pad_type") or "", "crew": str(v.get("crew") or ""),
+                        "box": max(boxes) if boxes else 0, "cargo": bool(v.get("is_cargo"))})
+        out.sort(key=lambda x: (x["scu"], x["name"]))
+        return {"ships": out}
+    return cached("ships", 86400, fetch)
+
+
+def ship_best(cfg):
+    """{scu: {profit, invest, system}}: the best run each hold size can do right now, for the picker's cards."""
+    raw = _uex_raw(tuple(cfg.get("systems", ["Stanton", "Pyro", "Nyx"])))
+
+    def work():
+        best = {}
+        for scu in sorted({s["scu"] for s in ships().get("ships", [])}):
+            top = None
+            for sysname, v in trade_loops(cfg, scu).get("by_system", {}).items():
+                l = v["loops"][0]
+                if not top or l["profit"] > top["profit"]:
+                    top = {"profit": l["profit"], "invest": l["invest"], "system": sysname}
+            if top:
+                best[scu] = top
+        return {"best": best}
+    return cached(f"shipbest:{raw.get('t')}", 1800, work)
 
 
 def _where(terms, tid):
