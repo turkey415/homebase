@@ -209,12 +209,18 @@ td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow
 @keyframes sglow { 50% { box-shadow: 0 0 16px color-mix(in srgb, var(--c) 60%, transparent); } }
 .schip:hover { border-color: var(--c); }
 .ticker .tm { color: var(--muted); font-size: 11px; }
-.loops { display: none; margin: -6px 0 16px; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* trade loops: slide open under the ticker, the three systems dropping in one after another */
+.loops { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); max-height: 0; opacity: 0; overflow: hidden;
+  margin: -6px 0 0; transition: max-height .5s cubic-bezier(.2,.8,.2,1), opacity .3s ease, margin .5s cubic-bezier(.2,.8,.2,1); }
+.loops.on { opacity: 1; margin-bottom: 16px; padding-bottom: 4px; }
+.loops .lcol { opacity: 0; transform: translateY(-14px); transition: opacity .35s ease, transform .5s cubic-bezier(.2,.8,.2,1); }
+.loops.on .lcol { opacity: 1; transform: none; }
+.loops.on .lcol:nth-child(2) { transition-delay: .07s; } .loops.on .lcol:nth-child(3) { transition-delay: .14s; }
+@media (prefers-reduced-motion: reduce) { .loops, .loops .lcol { transition: none; } }
 @media (max-width: 1100px) { .loops { grid-template-columns: 1fr; } }
 .lcol h4 { margin: 0 0 6px 2px; font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--c); display: flex; gap: 8px; align-items: center; }
 .lcol h4 span { color: var(--muted); letter-spacing: 0; text-transform: none; font-weight: 400; }
 .lcol .loop + .loop { margin-top: 8px; }
-.loops.on { display: grid; }
 .loop { position: relative; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 10%, transparent), var(--panel)); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
   border-radius: var(--r); padding: 10px 14px 10px 16px; font-size: 12.5px; overflow: hidden; }
 .loop::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--c); }
@@ -818,6 +824,21 @@ $('#links').addEventListener('drop', e => {
 // ticker: coin prices + a trade loop alert only when one is worth flying
 const ago = t => { const s = Date.now() / 1000 - t; return s < 90 ? 'just now' : s < 5400 ? Math.round(s / 60) + ' min ago' : s < 129600 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' d ago'; };
 const aU = n => n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : Math.round(n);
+// open: grow to the panel's real height, then let it size itself (prices refresh every minute);
+// close: pin the current height first so there is something to shrink from
+function toggleLoops() {
+  const el = $('#loops'), open = !el.classList.contains('on');
+  if (open) {
+    el.classList.add('on'); el.style.maxHeight = el.scrollHeight + 'px';
+    el.addEventListener('transitionend', function done(e) {
+      if (e.target !== el || e.propertyName !== 'max-height') return;
+      el.removeEventListener('transitionend', done); if (el.classList.contains('on')) el.style.maxHeight = 'none';
+    });
+  } else {
+    el.style.maxHeight = el.scrollHeight + 'px'; el.offsetHeight;   // reflow, so the shrink animates
+    el.classList.remove('on'); el.style.maxHeight = '0px';
+  }
+}
 async function loadTicker() {
   let d; try { d = await (await fetch('/api/ticker')).json(); } catch { return; }
   const coins = (d.prices.coins || []).map(c => {
@@ -837,8 +858,8 @@ async function loadTicker() {
       <div class="m">needs ${aU(l.invest)} aUEC up front · <span class="${l.age_h > 48 ? 'old' : ''}">prices ${l.age_h < 48 ? l.age_h + ' h' : Math.round(l.age_h / 24) + ' days'} old</span> on UEX</div></div>`).join('') + `</div>`).join('');
   const alert = chips;
   $('#ticker').innerHTML = coins + alert + `<span class="sp"></span><span class="tm">${esc(d.trade.ship || '')} ${d.loops.ship_scu || ''} SCU · 🔥 at ${aU(min)}+ · ${d.loops.t ? 'UEX ' + ago(d.loops.t) : esc(d.loops.error || '')}</span>`;
-  document.querySelectorAll('[data-loops]').forEach(b => b.onclick = () => $('#loops').classList.toggle('on'));
-  if (location.hash === '#loops') $('#loops').classList.add('on');
+  document.querySelectorAll('[data-loops]').forEach(b => b.onclick = () => toggleLoops());
+  if (location.hash === '#loops' && !$('#loops').classList.contains('on')) { $('#loops').classList.add('on'); $('#loops').style.maxHeight = 'none'; }
 }
 
 // news: typed onto the teletype paper a character at a time
