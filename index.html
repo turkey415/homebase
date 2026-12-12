@@ -13,10 +13,14 @@
   --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
   --s5: #d55181; --s6: #008300; --s7: #9085e9; --s8: #e66767;
   --good: #0ca30c; --warn: #fab219; --crit: #d03b3b; --r: 10px;
-  --mono: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+  --mono: "Geist Mono", ui-monospace, "JetBrains Mono", Consolas, monospace;
+  --sans: "Geist", "Segoe UI", system-ui, sans-serif;
+  --term: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;   /* the emergency board's terminal look */
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 var(--mono); }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 var(--sans); }
+h2, .ph, .sh, .link .t, .tile .l, .brand { font-family: var(--sans) !important; }
+.eas, .eas * { font-family: var(--term) !important; }
 body { background:
   radial-gradient(1200px 500px at 15% -10%, rgba(57,135,229,.10), transparent 60%),
   radial-gradient(900px 400px at 100% 0%, rgba(144,133,233,.07), transparent 60%), var(--bg);
@@ -498,6 +502,8 @@ dialog#logdlg::backdrop { background: rgba(0,0,0,.6); }
 @media (max-width: 1100px) { .top2 { grid-template-columns: 1fr; } }
 @media (max-width: 1000px) { .two { grid-template-columns: 1fr; } .summary { grid-template-columns: repeat(2, 1fr); } header { grid-template-columns: 1fr; } .clock { text-align: left; } }
 </style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&display=swap">
 </head>
 <body>
 <div class="wrap">
