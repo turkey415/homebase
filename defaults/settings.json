@@ -26,6 +26,11 @@
     "falcond.service"
   ],
   "search": "https://www.google.com/search?q=",
+  "history": {
+    "frequent": 8,
+    "recent": 8,
+    "exclude": []
+  },
   "coins": [
     {
       "id": "ripple",

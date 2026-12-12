@@ -26,11 +26,13 @@ from pathlib import Path
 import alerts
 import extras
 import feeds
+import history
 import keyed
 import power
 import sensors
 import locks
 import system
+import tls
 import ups
 import watch
 
@@ -107,12 +109,22 @@ def load(name):
     return data
 
 
+def clean_layout(data):
+    """The board's box order and widths, as the page sends them from Arrange."""
+    if not isinstance(data, dict):
+        raise ValueError("expected an object")
+    ok = lambda k: isinstance(k, str) and re.fullmatch(r"[a-z][a-z0-9-]{0,29}", k)
+    order = [k for k in data.get("order", []) if ok(k)][:60]
+    spans = {k: int(v) for k, v in (data.get("spans") or {}).items() if ok(k) and isinstance(v, int) and 1 <= v <= 12}
+    return {"order": order, "spans": spans}
+
+
 PIN_MAX = 12   # pinned ships; the page says the same
 
 
 def ship_now(t):
     """The ship the trade runs are sized for, and whether it's still the out-of-the-box one."""
-    return {"id": t.get("ship_id"), "name": t.get("ship", ""), "scu": t.get("ship_scu"), 
+    return {"id": t.get("ship_id"), "name": t.get("ship", ""), "scu": t.get("ship_scu"),
             "default": not t.get("ship_id") and (t.get("ship"), t.get("ship_scu")) == ("C2 Hercules", 696)}
 
 
@@ -134,6 +146,39 @@ def set_ship(sid, own=None):
     raw["trade"] = t
     save("settings.json", raw)
     return {"current": ship_now(t), "hangar": t.get("hangar", [])}
+
+
+def set_owned(ids):
+    """The ships in your RSI hangar, as matched from a HangarXPLOR export on the page. Replaces the last import."""
+    if not isinstance(ids, list):
+        raise ValueError("owned must be a list of ship ids")
+    known = {x["id"] for x in feeds.ships().get("ships", [])}
+    owned = sorted({int(i) for i in ids if isinstance(i, int) and i in known})
+    path = CONF / "settings.json"
+    raw = json.loads(path.read_text()) if path.exists() else {}
+    t = {**load("settings.json")["trade"], **raw.get("trade", {})}
+    t["owned"], t["owned_at"] = owned, time.strftime("%Y-%m-%d")
+    raw["trade"] = t
+    save("settings.json", raw)
+    return {"owned": owned, "owned_at": t["owned_at"]}
+
+
+def browsed():
+    """Frequent and recent sites from this PC's browsers, minus your own links and apps."""
+    mine = [l["url"] for l in load("links.json")] + [a["url"] for a in load("apps.json") if a.get("url")]
+    return history.sites(load("settings.json").get("history", {}), mine)
+
+
+def hide_site(url, whole=False):
+    host = history.site(url, whole)
+    if not host:
+        raise ValueError("bad url")
+    path = CONF / "settings.json"   # edit the file itself, so defaults aren't written into it
+    raw = json.loads(path.read_text()) if path.exists() else {}
+    cfg = {**load("settings.json").get("history", {}), **raw.get("history", {})}
+    cfg["exclude"] = sorted(set(cfg.get("exclude", [])) | {host})
+    raw["history"] = cfg
+    save("settings.json", raw)
 
 
 def save(name, data):
@@ -627,13 +672,13 @@ def service_action(unit, action, user):
 
 # panels that need this house's hardware (Shellys, WLED, Schlage locks, Linux sensors);
 # a Windows install hides them unless settings.hide_panels says otherwise
-WIN_HIDE = ["health", "backlight", "locks", "power", "temps"]
+WIN_HIDE = ["backlight", "locks", "power", "temps"]
 
 
 def page():
     s = load("settings.json")
     opts = {"hide": s.get("hide_panels", WIN_HIDE if WINDOWS else []),
-            "zipEdit": bool(s.get("zip_edit", WINDOWS))}
+            "zipEdit": bool(s.get("zip_edit", WINDOWS)), "layout": load("layout.json")}
     html = (HERE / "index.html").read_text(encoding="utf-8")
     return html.replace("<script>", f"<script>window.HB = {json.dumps(opts)};</script>\n<script>", 1).encode()
 
@@ -698,10 +743,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, repos("refresh" in self.path))
         if path == "/api/links":
             return self.send(200, load("links.json"))
+        if path == "/api/history":
+            return self.send(200, browsed())
         if path == "/api/ships":
             t = load("settings.json")["trade"]
             return self.send(200, {**feeds.ships(), **feeds.ship_best(t), "current": ship_now(t),
-                                   "hangar": [int(x) for x in t.get("hangar", []) if str(x).isdigit()]})
+                                   "hangar": [int(x) for x in t.get("hangar", []) if str(x).isdigit()],
+                                   "owned": [int(x) for x in t.get("owned", []) if str(x).isdigit()], "owned_at": t.get("owned_at", "")})
         if path == "/api/ticker":
             s = load("settings.json")
             return self.send(200, {"prices": feeds.prices(s["coins"]), "loops": feeds.trade_loops(s["trade"]),
@@ -760,7 +808,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/icon":
             u = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("u", [""])[0]
             known = {l["url"] for l in load("links.json")} | {a["url"] for a in load("apps.json")}
-            if u not in known:   # only icons for your own links and apps
+            known |= {x["url"] for g in browsed().values() for x in g}
+            if u not in known:   # only icons for your own links, apps and the sites you visit most
                 return self.send(404, {"error": "unknown"})
             hit = icon_for(u)
             if not hit:
@@ -797,7 +846,15 @@ class Handler(BaseHTTPRequestHandler):
                     links.append(row)
                 save("links.json", links)
                 return self.send(200, links)
+            if path == "/api/history/hide":
+                hide_site(str(data.get("url", "")), bool(data.get("whole")))
+                return self.send(200, browsed())
+            if path == "/api/layout":
+                save("layout.json", clean_layout(data))
+                return self.send(200, {"ok": True})
             if path == "/api/ship":
+                if "owned" in data:
+                    return self.send(200, set_owned(data["owned"]))
                 return self.send(200, set_ship(data.get("id"), data.get("own")))
             if path == "/api/start":
                 app = next(a for a in load("apps.json") if a["id"] == data.get("id") and a.get("start"))
@@ -848,6 +905,7 @@ if __name__ == "__main__":
     a = ap.parse_args()
     PORT = a.port
     MINE = load("settings.json").get("github_user", MINE)
+    tls.install()   # skip expired certificates Windows keeps cached (see tls.py)
     for d in (CONF, STATE, CACHE):
         d.mkdir(parents=True, exist_ok=True)
     threading.Thread(target=repos, daemon=True).start()

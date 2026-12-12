@@ -13,11 +13,14 @@
   --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
   --s5: #d55181; --s6: #008300; --s7: #9085e9; --s8: #e66767;
   --good: #0ca30c; --warn: #fab219; --crit: #d03b3b; --r: 10px;
-  --mono: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
-  --sans: var(--mono);
+  --mono: "Geist Mono", ui-monospace, "JetBrains Mono", Consolas, monospace;
+  --sans: "Geist", "Segoe UI", system-ui, sans-serif;
+  --term: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;   /* the emergency board's terminal look */
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 var(--mono); }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 var(--sans); }
+h2, .ph, .sh, .link .t, .tile .l, .brand { font-family: var(--sans) !important; }
+.eas, .eas * { font-family: var(--term) !important; }
 body { background:
   radial-gradient(1200px 500px at 15% -10%, rgba(57,135,229,.10), transparent 60%),
   radial-gradient(900px 400px at 100% 0%, rgba(144,133,233,.07), transparent 60%), var(--bg);
@@ -35,7 +38,7 @@ header { display: grid; grid-template-columns: auto 1fr auto; gap: 24px; align-i
 .search { display: flex; background: var(--panel); border: 1px solid var(--line-2); border-radius: 999px; padding: 4px 6px 4px 18px; max-width: 640px; width: 100%; justify-self: center; }
 .search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(57,135,229,.18); }
 .search input { flex: 1; background: none; border: 0; outline: 0; padding: 8px 0; font-size: 15px; }
-.search kbd { align-self: center; color: var(--muted); border: 1px solid var(--line-2); border-radius: 5px; padding: 0 6px; font-size: 11px; margin-right: 8px; }
+.search .btn { align-self: center; padding: 4px 14px; border-radius: 999px; font-size: 12px; font-weight: 600; }
 .clock { text-align: right; }
 .clock b { font-size: 26px; font-weight: 600; letter-spacing: 1px; display: block; }
 .clock span { color: var(--muted); font-size: 12px; }
@@ -79,6 +82,7 @@ section { margin-bottom: 30px; }
 
 .top2 { display: grid; grid-template-columns: minmax(330px, 0.85fr) 1.6fr; gap: 22px; align-items: start; margin-bottom: 26px; }
 .top2 > section { margin-bottom: 0; }
+.links-top { margin-bottom: 22px; }
 .dock { position: relative; border-radius: 18px; padding: 16px 14px 14px; border: 1px solid var(--line-2); overflow: hidden;
   background: linear-gradient(160deg, rgba(57,135,229,.16), rgba(144,133,233,.10) 45%, rgba(25,158,112,.08)), rgba(27,27,26,.75);
   box-shadow: 0 20px 50px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.06); }
@@ -87,10 +91,12 @@ section { margin-bottom: 30px; }
               radial-gradient(closest-side at 85% 70%, rgba(213,81,129,.16), transparent),
               radial-gradient(closest-side at 40% 95%, rgba(25,158,112,.16), transparent); filter: blur(30px); }
 .dock > * { position: relative; z-index: 1; }
-.links { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: 10px; grid-auto-flow: dense; }
+/* groups wrap in centred rows; --cols is how many icon columns fit, and a group is as wide as --span of them */
+.links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 /* each group is a tile as wide as its icons, so short groups share a row.
    Styled as a ship console plate: brushed metal, corner screws, stencilled label. */
-.group { grid-column: span var(--span, 1); position: relative; min-width: 0; padding: 9px 7px 8px; border-radius: 10px;
+.group { flex: none; width: calc((100% - (var(--cols, 5) - 1) * 10px) / var(--cols, 5) * var(--span, 1) + (var(--span, 1) - 1) * 10px);
+  position: relative; min-width: 0; padding: 9px 7px 8px; border-radius: 10px;
   --screw: radial-gradient(circle at 50% 50%, #8a9099 0 1.2px, #3a3f46 1.6px 2.6px, transparent 3px);
   background:
     var(--screw) 5px 5px / 7px 7px no-repeat, var(--screw) calc(100% - 5px) 5px / 7px 7px no-repeat,
@@ -139,6 +145,12 @@ section { margin-bottom: 30px; }
 .link .x { display: none; position: absolute; top: -2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; border: 0; z-index: 3;
   background: var(--crit); color: #fff; font-size: 13px; line-height: 20px; cursor: pointer; padding: 0; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
 .editing .link .x { display: block; }
+.link .pin { display: none; position: absolute; top: -2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; border: 0; z-index: 3;
+  background: var(--ok, #199e70); color: #fff; font-size: 14px; line-height: 20px; cursor: pointer; padding: 0; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+.editing .link .pin { display: block; }
+/* groups filled from browser history: a blue lamp instead of green, and they don't take drops */
+.group.auto h3::before { background: #5aa9ff; box-shadow: 0 0 6px #5aa9ff; }
+.editing .group.auto .link { cursor: default; }
 .editing .link { cursor: grab; animation: jiggle .3s infinite alternate; }
 .editing .link:nth-child(2n) { animation-delay: .15s; }
 @keyframes jiggle { from { transform: rotate(-1.4deg); } to { transform: rotate(1.4deg); } }
@@ -426,6 +438,26 @@ body.run-open { overflow: hidden; }
 .hgr .confirm .no { margin-left: auto; } .hgr .confirm button { padding: 10px 20px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--raised); color: var(--text); font: 700 15px var(--sans); cursor: pointer; white-space: nowrap; }
 .hgr .confirm .ok { background: var(--accent); border-color: var(--accent); color: #fff; } .hgr .confirm .ok:hover { filter: brightness(1.12); } .hgr .confirm .no:hover { border-color: var(--accent); }
 .hgr.picking .totop { bottom: 120px; } .hgr.picking .grid-in { padding-bottom: 130px; }
+.hgr .ship .use.own { background: #8fb8ee; color: #0b1a2e; }
+.hgr .imp { margin-left: auto; display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12.5px; } .hgr .imp a { color: var(--accent); }
+.hgr .imp .help { color: var(--accent); font-size: 12.5px; white-space: nowrap; } .hgr .imp .help:hover { text-decoration: underline; }
+.hgr .guide { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 20px; background: rgba(0,0,0,.6); backdrop-filter: blur(3px); }
+.hgr .guide[hidden] { display: none; }
+.hgr .gbox { width: min(640px, 100%); max-height: calc(100vh - 40px); overflow: auto; padding: 22px 24px; border-radius: 14px; border: 1px solid var(--line-2);
+  background: linear-gradient(180deg, var(--panel-2), var(--panel)); box-shadow: 0 24px 60px rgba(0,0,0,.6); font-size: 14px; line-height: 1.5; }
+.hgr .ghd { display: flex; align-items: center; margin-bottom: 6px; } .hgr .ghd h3 { margin: 0; font-size: 19px; }
+.hgr .ghd .x { margin-left: auto; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line-2); background: none; color: var(--text-2); font-size: 18px; cursor: pointer; }
+.hgr .gbox .lead { color: var(--text-2); margin: 0 0 14px; }
+.hgr .gbox ol { margin: 0 0 14px; padding: 0; list-style: none; counter-reset: st; display: grid; gap: 10px; }
+.hgr .gbox li { position: relative; padding-left: 38px; counter-increment: st; }
+.hgr .gbox li::before { content: counter(st); position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--accent); color: #fff; font-weight: 700; font-size: 13px; }
+.hgr .gbox a { color: var(--accent); } .hgr .gbox code { font: 12px var(--mono); color: var(--text-2); }
+.hgr .gbox .k { display: inline-block; padding: 1px 8px; margin: 1px 2px; border-radius: 5px; border: 1px solid var(--line-2); background: var(--raised); font-size: 12px; }
+.hgr .gbox .k.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 25%, var(--raised)); }
+.hgr .gnote { margin-top: 8px; padding: 8px 12px; border-radius: 8px; background: rgba(255,255,255,.04); border: 1px solid var(--line); color: var(--text-2); font-size: 13px; }
+.hgr .gnote b { color: var(--text); }
+.hgr .gft { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
 .hgr .none { padding: 40px; text-align: center; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .hgr, .hgr .ship { transition: none; } }
 @media (prefers-reduced-motion: reduce) { .run, .loop { transition: none; } }
@@ -441,12 +473,12 @@ body.run-open { overflow: hidden; }
 .eas[data-l="4"] { border-color: #5a1a16; animation: easred 1.6s ease-in-out infinite; }
 @keyframes easred { 50% { box-shadow: inset 0 0 0 1px rgba(0,0,0,.9), inset 0 0 40px rgba(0,0,0,.85), 0 0 30px rgba(255,59,48,.45); } }
 .eas-cond { grid-row: 1 / 3; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding-right: 14px; border-right: 1px solid #16211b; }
-.eas-cond .k { font-size: 10px; letter-spacing: 3px; color: #5f7a6a; }
+.eas-cond .k { font-size: 12px; font-weight: 700; letter-spacing: 2.5px; color: #a8d4b8; text-shadow: 0 0 6px rgba(57,255,136,.25); }
 .eas-cond .v { font: 800 34px/1 var(--mono); letter-spacing: 4px; color: var(--lc); text-shadow: 0 0 8px var(--lc), 0 0 22px color-mix(in srgb, var(--lc) 50%, transparent); }
 .eas-cond .bar { display: flex; gap: 4px; margin-top: 4px; }
 .eas-cond .bar i { flex: 1; height: 7px; border-radius: 1px; background: #121a15; box-shadow: inset 0 0 0 1px #1c2820; }
 .eas-cond .bar i.on { background: var(--lc); box-shadow: 0 0 8px var(--lc); }
-.eas-cond .w { font-size: 10.5px; color: #6f8b7b; letter-spacing: 1px; text-transform: uppercase; margin-top: 2px; }
+.eas-cond .w { font-size: 11px; font-weight: 600; color: #9cc3ab; letter-spacing: 1px; text-transform: uppercase; margin-top: 2px; }
 .eas-ch { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
 .chn { --c: #2d4a39; all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 3px; padding: 7px 9px; border-radius: 6px;
   background: #0b110d; border: 1px solid #17231c; }
@@ -510,11 +542,7 @@ body.run-open { overflow: hidden; }
   background: radial-gradient(circle at 35% 35%, #7a2a22, #3a110d); }
 .lamp.on { background: radial-gradient(circle at 35% 35%, #ffb3a1, #e1341f 55%, #8a150a); box-shadow: 0 0 10px #ff3b22; animation: lampb .5s steps(1) infinite; }
 @keyframes lampb { 50% { filter: brightness(.6); } }
-/* station row + lower row: plain instrument panels */
-.station { display: grid; grid-template-columns: 0.95fr 0.95fr 1fr 1.4fr; gap: 12px; margin-bottom: 22px; align-items: stretch; }
-.three { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 14px; margin-bottom: 30px; align-items: start; }
-@media (max-width: 1250px) { .station { grid-template-columns: 1fr 1fr; } .three { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 760px) { .station, .three { grid-template-columns: 1fr; } }
+/* plain instrument panels */
 .panel { background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: var(--r); padding: 11px 14px 12px; min-width: 0; }
 .ph { display: flex; align-items: center; gap: 8px; margin: 0 0 9px; font-size: 11px; text-transform: uppercase; letter-spacing: 1.3px; color: var(--text-2); }
 .ph .rule { flex: 1; height: 1px; background: var(--line); }
@@ -577,18 +605,9 @@ body.run-open { overflow: hidden; }
 .bl-btns .btn.lit { border-color: var(--good); color: #9fe89f; background: rgba(12,163,12,.12); }
 .bri { width: 100%; margin-top: 10px; accent-color: #f4a92a; }
 /* house temps */
-.stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.stack.quad { display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "bl lk" "ht ht"; align-content: start; }
-.stack.quad > :nth-child(1) { grid-area: bl; } .stack.quad > :nth-child(2) { grid-area: ht; } .stack.quad > :nth-child(3) { grid-area: lk; }
-.stack.quad > [hidden] + * , .stack.quad:has(> [hidden]) { grid-template-areas: "bl ht"; }
-.station.lite { grid-template-columns: 1fr 1fr 1fr; }
-.station.lite .stack.quad { display: flex; }
-.station.lite.duo { grid-template-columns: 1fr 1fr; }
-@media (max-width: 1250px) { .station.lite { grid-template-columns: 1fr 1fr; } }
 .zip-btn { cursor: pointer; background: none; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); font: inherit; padding: 0 6px; margin-left: 6px; }
 .zip-btn:hover { color: var(--text); }
 .zip-in { width: 62px; background: #0c0e10; border: 1px solid var(--line); border-radius: 5px; color: var(--text); font: inherit; padding: 0 5px; margin-left: 6px; }
-@media (max-width: 1250px) { .stack.quad { grid-template-columns: 1fr; grid-template-areas: "bl" "ht" "lk"; } }
 .ht { display: flex; align-items: baseline; gap: 8px; padding: 3px 0; font-size: 12.5px; }
 .ht .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
 .ht .tf { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -613,7 +632,26 @@ body.run-open { overflow: hidden; }
 #ups .big { font-size: 15px; }
 #ups .ol { margin-left: auto; color: var(--muted); font-size: 11.5px; }
 /* power */
-.pw-panel { margin: 0 0 22px; }
+.pw-panel { margin: 0; }
+/* the board: every box below Links on a 12-column grid, in the order and widths you set with Arrange */
+.board { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; align-items: stretch; margin-bottom: 30px; }
+.board > .box { grid-column: span var(--span, 6); position: relative; min-width: 0; margin: 0; }
+.board > .box[hidden] { display: none; }
+@media (max-width: 1000px) { .board > .box { grid-column: span 12; } }
+.clock .arr-btn { display: block; margin: 6px 0 0 auto; padding: 3px 10px; font-size: 11px; }
+.arranging > .box { outline: 2px dashed rgba(57,135,229,.55); outline-offset: 3px; border-radius: var(--r); cursor: grab; min-height: 70px; }
+.arranging > .box > :not(.bx) { pointer-events: none; user-select: none; }
+.arranging > .box.lifted { opacity: .35; }
+.bx { display: none; position: absolute; top: 6px; right: 6px; z-index: 20; align-items: center; gap: 4px; padding: 4px 6px; border-radius: 8px;
+  background: #0d2240; border: 1px solid #3987e5; box-shadow: 0 4px 14px rgba(0,0,0,.6); font: 600 11px var(--mono); color: #cfe3ff; cursor: default; }
+.arranging .bx { display: flex; }
+.bx b { min-width: 34px; text-align: center; }
+.bx button { width: 22px; height: 22px; padding: 0; border-radius: 5px; border: 1px solid #3987e5; background: #13305a; color: #fff; cursor: pointer; font: 700 13px/1 var(--mono); }
+.bx button:hover { background: #3987e5; }
+.bx .grip { cursor: grab; font-size: 14px; color: #8fb8ee; padding: 0 2px; }
+.arr-bar { display: none; position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 50; gap: 10px; align-items: center;
+  padding: 10px 14px; border-radius: 12px; background: #0d2240; border: 1px solid #3987e5; box-shadow: 0 10px 30px rgba(0,0,0,.6); font-size: 12.5px; color: #cfe3ff; }
+body.arranging-on .arr-bar { display: flex; }
 /* big rooms on the left; small rooms stack in balanced columns beside them so the panel stays short */
 .pw-rooms { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
 .pw-big { flex: 2 1 500px; min-width: 0; display: grid; gap: 10px; }
@@ -705,6 +743,8 @@ dialog#logdlg::backdrop { background: rgba(0,0,0,.6); }
 @media (max-width: 1100px) { .top2 { grid-template-columns: 1fr; } }
 @media (max-width: 1000px) { .two { grid-template-columns: 1fr; } .summary { grid-template-columns: repeat(2, 1fr); } header { grid-template-columns: 1fr; } .clock { text-align: left; } }
 </style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&display=swap">
 </head>
 <body>
 <div class="wrap">
@@ -716,8 +756,8 @@ dialog#logdlg::backdrop { background: rgba(0,0,0,.6); }
       <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M5 12l7-6 7 6v7h-4.5v-4.5h-5V19H5z" fill="#fff"/></svg></div>
       <div><h1>homebase</h1><small id="host">…</small></div>
     </div>
-    <form class="search" id="search"><input id="q" placeholder="Search the web or type a URL" autocomplete="off"><kbd>/</kbd><button class="btn primary">Go</button></form>
-    <div class="clock"><b id="time">--:--</b><span id="date"></span></div>
+    <form class="search" id="search"><input id="q" placeholder="Search the web or type a URL" autocomplete="off" title="Press / to jump here"><button class="btn primary">Go</button></form>
+    <div class="clock"><b id="time">--:--</b><span id="date"></span><button class="btn arr-btn" id="arrange" title="Move and resize the boxes below Links">Arrange</button></div>
   </header>
 
   <section class="eas" id="eas" data-l="0">
@@ -728,82 +768,69 @@ dialog#logdlg::backdrop { background: rgba(0,0,0,.6); }
     <div class="eas-detail" id="eas-detail"></div>
   </section>
 
-  <div class="station">
-    <div class="panel" id="wx"><div class="ph">Weather<span class="rule"></span><span class="meta" id="wx-meta"></span></div><div id="wx-body" class="mut">loading…</div></div>
-    <div class="panel" id="hl-panel"><div class="ph">PC health<span class="rule"></span><span class="meta" id="hl-meta"></span></div><div id="hl-body" class="mut">loading…</div></div>
-    <div class="panel"><div class="ph">Network<span class="rule"></span><a class="meta" href="http://127.0.0.1:8520">Perf-Deck ↗</a></div><div id="net-body" class="mut">loading…</div></div>
-    <div class="stack quad">
-      <div class="panel" id="bl-panel"><div class="ph">TV backlight<span class="rule"></span><a class="meta" id="bl-link" href="#">WLED ↗</a></div><div id="bl-body" class="mut">loading…</div></div>
-      <div class="panel" id="ht-panel"><div class="ph">House temps<span class="rule"></span><span class="meta" id="ht-meta"></span></div><div id="ht-body" class="mut">loading…</div></div>
-      <div class="panel" id="lk-panel" hidden><div class="ph">Locks<span class="rule"></span><span class="meta" id="lk-meta"></span></div><div id="lk-body" class="mut">loading…</div></div>
+  <section id="links-sec" class="links-top">
+    <div class="sh"><h2>Links</h2><div class="rule"></div><button class="btn" id="edit">Edit</button></div>
+    <div class="dock">
+      <div class="links" id="links"></div>
+      <form class="addform" id="addform">
+        <input class="n" name="name" placeholder="Name" required>
+        <input class="u" name="url" placeholder="https://…" required>
+        <input class="g" name="group" placeholder="Group" list="groups">
+        <input class="i" name="icon" placeholder="Icon URL (optional)">
+        <datalist id="groups"></datalist>
+        <button class="btn primary">Add</button>
+        <span style="color:var(--text-2);font-size:11px;width:100%">Drag icons to reorder or move them between groups.</span>
+      </form>
     </div>
-  </div>
+  </section>
 
-  <div class="panel pw-panel" id="pw-panel"><div class="ph">Power<span class="rule"></span><span class="meta" id="pw-meta"></span></div><div id="ups" hidden></div><div id="pw-body" class="mut">finding Shellys…</div></div>
-
-  <div class="summary">
-    <div class="tile"><div class="n" id="s-apps">–</div><div class="l">Apps up</div></div>
-    <div class="tile"><div class="n" id="s-svc">–</div><div class="l">Services running</div></div>
-    <div class="tile"><div class="n" id="s-repos">–</div><div class="l">Repos</div></div>
-    <div class="tile"><div class="n" id="s-dirty">–</div><div class="l">Repos with changes</div></div>
-  </div>
-
-  <div class="top2">
-    <section id="links-sec">
-      <div class="sh"><h2>Links</h2><div class="rule"></div><button class="btn" id="edit">Edit</button></div>
-      <div class="dock">
-        <div class="links" id="links"></div>
-        <form class="addform" id="addform">
-          <input class="n" name="name" placeholder="Name" required>
-          <input class="u" name="url" placeholder="https://…" required>
-          <input class="g" name="group" placeholder="Group" list="groups">
-          <input class="i" name="icon" placeholder="Icon URL (optional)">
-          <datalist id="groups"></datalist>
-          <button class="btn primary">Add</button>
-          <span style="color:var(--text-2);font-size:11px;width:100%">Drag icons to reorder or move them between groups.</span>
-        </form>
-      </div>
+  <!-- every box here can be moved and resized: Arrange in the header. Order and widths are kept in layout.json -->
+  <div class="board" id="board">
+    <div class="box panel" id="wx" data-box="weather" data-span="6"><div class="ph">Weather<span class="rule"></span><span class="meta" id="wx-meta"></span></div><div id="wx-body" class="mut">loading…</div></div>
+    <div class="box panel" id="hl-panel" data-box="health" data-span="6"><div class="ph">PC health<span class="rule"></span><span class="meta" id="hl-meta"></span></div><div id="hl-body" class="mut">loading…</div></div>
+    <div class="box panel" data-box="network" data-span="6"><div class="ph">Network<span class="rule"></span><a class="meta" href="http://127.0.0.1:8520">Perf-Deck ↗</a></div><div id="net-body" class="mut">loading…</div></div>
+    <div class="box panel" id="bl-panel" data-box="backlight" data-span="3"><div class="ph">TV backlight<span class="rule"></span><a class="meta" id="bl-link" href="#">WLED ↗</a></div><div id="bl-body" class="mut">loading…</div></div>
+    <div class="box panel" id="ht-panel" data-box="temps" data-span="3"><div class="ph">House temps<span class="rule"></span><span class="meta" id="ht-meta"></span></div><div id="ht-body" class="mut">loading…</div></div>
+    <div class="box panel" id="lk-panel" hidden data-box="locks" data-span="6"><div class="ph">Locks<span class="rule"></span><span class="meta" id="lk-meta"></span></div><div id="lk-body" class="mut">loading…</div></div>
+    <div class="box panel pw-panel" id="pw-panel" data-box="power" data-span="12"><div class="ph">Power<span class="rule"></span><span class="meta" id="pw-meta"></span></div><div id="ups" hidden></div><div id="pw-body" class="mut">finding Shellys…</div></div>
+    <div class="box summary" data-box="summary" data-span="12">
+      <div class="tile"><div class="n" id="s-apps">–</div><div class="l">Apps up</div></div>
+      <div class="tile"><div class="n" id="s-svc">–</div><div class="l">Services running</div></div>
+      <div class="tile"><div class="n" id="s-repos">–</div><div class="l">Repos</div></div>
+      <div class="tile"><div class="n" id="s-dirty">–</div><div class="l">Repos with changes</div></div>
+    </div>
+    <section class="box" data-box="apps" data-span="6">
+      <div class="sh"><h2>Apps</h2><div class="rule"></div><span class="meta" id="apps-meta"></span></div>
+      <div class="apps" id="apps"></div>
     </section>
-    <div>
-      <section>
-        <div class="sh"><h2>Apps</h2><div class="rule"></div><span class="meta" id="apps-meta"></span></div>
-        <div class="apps" id="apps"></div>
-      </section>
-      <section style="margin-top:20px">
-        <div class="sh"><h2>Other web pages on this PC</h2><div class="rule"></div></div>
-        <div id="pages"></div>
-      </section>
-      <section style="margin-top:20px">
-        <div class="sh"><h2>Wire</h2><div class="rule"></div><span class="meta" id="news-meta"></span></div>
-        <div class="tty">
-          <div class="paper" id="paper"><div class="roll" id="news"></div></div>
-          <div class="machine">
-            <div class="platen"></div>
-            <div class="deck">
-              <div class="plate">WIRE SVC<small>MODEL 28 · TELETYPE</small></div>
-              <div class="ntabs" id="ntabs"></div>
-              <div class="lamp" id="lamp" title="Printing"></div>
-            </div>
+    <section class="box" data-box="pages" data-span="6">
+      <div class="sh"><h2>Other web pages on this PC</h2><div class="rule"></div></div>
+      <div id="pages"></div>
+    </section>
+    <section class="box" data-box="wire" data-span="12">
+      <div class="sh"><h2>Wire</h2><div class="rule"></div><span class="meta" id="news-meta"></span></div>
+      <div class="tty">
+        <div class="paper" id="paper"><div class="roll" id="news"></div></div>
+        <div class="machine">
+          <div class="platen"></div>
+          <div class="deck">
+            <div class="plate">WIRE SVC<small>MODEL 28 · TELETYPE</small></div>
+            <div class="ntabs" id="ntabs"></div>
+            <div class="lamp" id="lamp" title="Printing"></div>
           </div>
         </div>
-      </section>
-    </div>
-  </div>
-
-  <div class="three">
-    <div class="panel"><div class="ph">Updates &amp; held packages<span class="rule"></span><span class="meta" id="up-meta"></span></div><div id="up-body" class="mut">checking…</div></div>
-    <div class="panel"><div class="ph">Star Citizen<span class="rule"></span><a class="meta" id="sc-status-link" href="https://status.robertsspaceindustries.com/">status ↗</a></div><div id="sc-body" class="mut">loading…</div></div>
-    <div class="panel"><div class="ph">Packages<span class="rule"></span><span class="meta" id="pk-meta"></span></div>
+      </div>
+    </section>
+    <div class="box panel" data-box="updates" data-span="4"><div class="ph">Updates &amp; held packages<span class="rule"></span><span class="meta" id="up-meta"></span></div><div id="up-body" class="mut">checking…</div></div>
+    <div class="box panel" data-box="starcitizen" data-span="4"><div class="ph">Star Citizen<span class="rule"></span><a class="meta" id="sc-status-link" href="https://status.robertsspaceindustries.com/">status ↗</a></div><div id="sc-body" class="mut">loading…</div></div>
+    <div class="box panel" data-box="packages" data-span="4"><div class="ph">Packages<span class="rule"></span><span class="meta" id="pk-meta"></span></div>
       <form class="pk-add" id="pk-add"><input class="num" name="number" placeholder="Tracking number" required autocomplete="off"><input class="lbl" name="label" placeholder="What is it?" autocomplete="off"><button class="btn primary">Add</button></form>
       <div id="pk-list"></div></div>
-  </div>
-
-  <div class="two">
-    <section>
+    <section class="box" data-box="services" data-span="6">
       <div class="sh"><h2>Services</h2><div class="rule"></div><span class="meta" id="svc-meta"></span></div>
       <div id="services"></div>
     </section>
-    <section>
+    <section class="box" data-box="repos" data-span="6">
       <div class="sh"><h2>Repos</h2><div class="rule"></div><button class="btn" id="allrepos">Show all</button> <button class="btn" id="rescan">Rescan</button></div>
       <div id="repos"></div>
     </section>
@@ -811,6 +838,7 @@ dialog#logdlg::backdrop { background: rgba(0,0,0,.6); }
 </div>
 <div class="run" id="run" hidden></div>
 <div class="hgr" id="hgr" hidden></div>
+<div class="arr-bar" id="arr-bar">Drag boxes to move them · − / + to change width<button class="btn" id="arr-reset">Reset</button><button class="btn primary" id="arr-done">Done</button></div>
 <div id="toast"></div>
 <dialog id="logdlg"><div class="lh"><b id="log-title">Log</b><button class="btn" id="log-refresh">Refresh</button><button class="btn" id="log-close">Close</button></div><pre id="log-text"></pre></dialog>
 
@@ -928,6 +956,8 @@ $('#rescan').onclick = () => loadRepos(true).then(() => toast('Repos rescanned')
 
 // links
 let links = [];
+let browsed = {frequent: [], recent: []};   // from this PC's browser history, see history.py
+const AUTO = [['frequent', 'Frequent'], ['recent', 'Recent']];
 function renderLinks() {
   const groups = [...new Set(links.map(l => l.group || 'Links'))];
   $('#groups').innerHTML = groups.map(g => `<option value="${esc(g)}">`).join('');
@@ -941,9 +971,14 @@ function renderLinks() {
       return `<a class="link" href="${esc(l.url)}" data-i="${i}" draggable="false" title="${esc(l.name)}">
         <span class="ico" style="--glow:${hue(l.name)}">${esc(l.name[0]?.toUpperCase())}<img src="${esc(src)}" alt="" onload="iconLoaded(this)" onerror="this.remove()"></span>
         <span class="t">${esc(l.name)}</span><button class="x" data-del="${i}" title="Remove">×</button></a>`;
-    }).join('')}</div></div>`).join('') || '<div class="empty">No links yet. Click Edit to add some.</div>';
+    }).join('')}</div></div>`).join('') + AUTO.filter(([k]) => browsed[k]?.length).map(([k, title]) =>
+    `<div class="group auto" style="--span:${Math.min(browsed[k].length, cols)}"><h3 title="From your browser history">${title}</h3><div class="list">${
+      browsed[k].map(l => `<a class="link" href="${esc(l.url)}" draggable="false" title="${esc(l.url)}">
+        <span class="ico" style="--glow:${hue(l.name)}">${esc(l.name[0]?.toUpperCase())}<img src="/api/icon?u=${encodeURIComponent(l.url)}" alt="" onload="iconLoaded(this)" onerror="this.remove()"></span>
+        <span class="t">${esc(l.name)}</span><button class="pin" data-pin="${esc(l.url)}" data-name="${esc(l.name)}" title="Add to Links">+</button><button class="x" data-hide="${esc(l.url)}" data-whole="${k === 'recent' ? 1 : ''}" title="Never show this site">×</button></a>`).join('')}</div></div>`).join('')
+    || '<div class="empty">No links yet. Click Edit to add some.</div>';
   const editing = $('#links-sec').classList.contains('editing');
-  document.querySelectorAll('.link').forEach(el => el.draggable = editing);
+  document.querySelectorAll('.link[data-i]').forEach(el => el.draggable = editing);
 }
 let linkCols = 0;
 new ResizeObserver(() => { const c = Math.floor(($('#links').clientWidth + 10) / 70); if (c !== linkCols) { linkCols = c; renderLinks(); } }).observe($('#links'));
@@ -973,7 +1008,8 @@ function iconLoaded(img) {
   if (tintCache[key]) img.parentElement.style.setProperty('--glow', tintCache[key]);
 }
 async function saveLinks() { links = await post('/api/links', links); renderLinks(); }
-async function loadLinks() { links = await (await fetch('/api/links')).json(); renderLinks(); }
+async function loadLinks() { links = await (await fetch('/api/links')).json(); renderLinks(); loadBrowsed(); }
+async function loadBrowsed() { try { browsed = await (await fetch('/api/history')).json(); renderLinks(); } catch (e) { /* keep the last list */ } }
 
 $('#edit').onclick = () => {
   const on = $('#links-sec').classList.toggle('editing');
@@ -982,6 +1018,16 @@ $('#edit').onclick = () => {
 };
 $('#links').addEventListener('click', e => {
   if ($('#links-sec').classList.contains('editing') && e.target.closest('.link')) e.preventDefault();
+  const pin = e.target.closest('[data-pin]'), hide = e.target.closest('[data-hide]');
+  if (pin) {
+    e.preventDefault(); links.push({name: pin.dataset.name, url: pin.dataset.pin, group: 'Links'});
+    saveLinks().then(loadBrowsed); return toast(`Added ${pin.dataset.name} to Links`);
+  }
+  if (hide) {
+    e.preventDefault();
+    post('/api/history/hide', {url: hide.dataset.hide, whole: !!hide.dataset.whole}).then(b => { browsed = b; renderLinks(); toast('Hidden. Undo it under history.exclude in settings.json'); });
+    return;
+  }
   const d = e.target.closest('[data-del]'); if (!d) return;
   e.preventDefault(); const l = links.splice(+d.dataset.del, 1)[0]; saveLinks(); toast(`Removed ${l.name}`);
 });
@@ -995,9 +1041,9 @@ $('#addform').onsubmit = e => {
 };
 // drag to reorder / move between groups
 let dragI = null;
-$('#links').addEventListener('dragstart', e => { const l = e.target.closest('.link'); if (!l) return; dragI = +l.dataset.i; l.classList.add('drag'); });
+$('#links').addEventListener('dragstart', e => { const l = e.target.closest('.link[data-i]'); if (!l) return; dragI = +l.dataset.i; l.classList.add('drag'); });
 $('#links').addEventListener('dragend', e => e.target.closest('.link')?.classList.remove('drag'));
-$('#links').addEventListener('dragover', e => { if (dragI !== null && e.target.closest('.group')) e.preventDefault(); });
+$('#links').addEventListener('dragover', e => { if (dragI !== null && e.target.closest('.group:not(.auto)')) e.preventDefault(); });
 $('#links').addEventListener('drop', e => {
   e.preventDefault(); if (dragI === null) return;
   const group = e.target.closest('.group')?.dataset.group, over = e.target.closest('.link');
@@ -1058,6 +1104,7 @@ function showLoops(sys) {
   Promise.all(anims.map(a => a.finished)).then(() => { if (loopsAnims === anims) loopsEnd?.(); }).catch(() => {});
 }
 // ---------- ship: which hold the runs are sized for, and the hangar to change it ----------
+let shipOwned = [], shipOwnedAt = '';
 let shipCur = {}, shipMine = [], shipList = null, shipAt = 0, hgrOpen = false, hgrState = {band: 'all', sort: 'maker', q: ''};
 const makerHue = m => { let h = 0; for (const c of m) h = (h * 33 + c.charCodeAt(0)) % 360; return h; };
 const makerTag = m => (m === 'C.O.' ? 'CO' : m.replace(/[^A-Za-z]/g, '').slice(0, m.length <= 4 ? 4 : 3)).toUpperCase();
@@ -1110,7 +1157,8 @@ async function loadShips(force) {
   const d = await (await fetch('/api/ships')).json();
   if (!d.ships) throw new Error(d.error || 'no ship list from UEX');
   shipList = (d.ships || []).map(s => ({...s, best: d.best?.[s.scu] || d.best?.[String(s.scu)] || null}));
-  shipMine = (d.hangar || []).map(Number); shipCur = d.current || shipCur; shipAt = Date.now();
+  shipMine = (d.hangar || []).map(Number); shipOwned = (d.owned || []).map(Number); shipOwnedAt = d.owned_at || '';
+  shipCur = d.current || shipCur; shipAt = Date.now();
 }
 async function useShip(id) {
   const s = shipList?.find(x => x.id === id); if (!s) return;
@@ -1148,7 +1196,7 @@ function scaleSvg(list) {
 }
 function hangarList() {
   const q = hgrState.q.trim().toLowerCase();
-  let list = shipList.filter(s => (hgrState.band === 'all' || (hgrState.band === 'mine' ? shipMine.includes(s.id) : bandOf(s.scu) === hgrState.band))
+  let list = shipList.filter(s => (hgrState.band === 'all' || (hgrState.band === 'mine' ? shipMine.includes(s.id) : hgrState.band === 'owned' ? shipOwned.includes(s.id) : bandOf(s.scu) === hgrState.band))
     && (!q || (s.name + ' ' + s.maker + ' ' + s.full).toLowerCase().includes(q)));
   const by = {scu: (a, b) => b.scu - a.scu, profit: (a, b) => (b.best?.profit || 0) - (a.best?.profit || 0),
     cheap: (a, b) => (a.best?.invest ?? 9e12) - (b.best?.invest ?? 9e12),
@@ -1177,7 +1225,7 @@ function holdVs(s, cur, ratio) {
 function shipCard(s) {
   const cur = isCur(s), ratio = shipCur.scu ? s.scu / shipCur.scu : 0;
   return `<div class="ship${cur ? ' cur' : ''}" style="--mc:${makerCol(s.maker)}" data-maker="${esc(s.maker)}" data-use="${s.id}" role="button" tabindex="0" title="Work out trade runs for the ${esc(s.name)}">
-    ${cur ? '<span class="use">In use</span>' : ''}
+    ${cur ? '<span class="use">In use</span>' : shipOwned.includes(s.id) ? '<span class="use own">In your hangar</span>' : ''}
     <div class="hd"><div class="nm"><span>${esc(s.maker)}</span><b class="${s.name.length > 22 ? 'long' : ''}" title="${esc(s.full)}">${esc(s.name)}</b></div>
       <button class="star${shipMine.includes(s.id) ? ' on' : ''}" data-own="${s.id}" title="${shipMine.includes(s.id) ? 'Unpin' : 'Pin to My Pinned Ships'}">📌</button></div>
     ${shipPhoto(s)}
@@ -1194,20 +1242,40 @@ function drawHangar() {
   $('#hgr .count').textContent = `${list.length}/${shipList.length}`;
   document.querySelectorAll('#hgr [data-band-chip]').forEach(c => c.classList.toggle('on', c.dataset.bandChip === hgrState.band));
   document.querySelectorAll('#hgr [data-sort]').forEach(c => c.classList.toggle('on', c.dataset.sort === hgrState.sort));
-  $('#hgr .mine-n').textContent = shipMine.length;
+  $('#hgr .mine-n').textContent = shipMine.length; $('#hgr .own-n').textContent = shipOwned.length;
   el.innerHTML = list.map(shipCard).join('') || '<div class="none">No ships match. Try another size or clear the search.</div>';
   if (hgrPick) el.querySelector(`[data-use="${hgrPick}"]`)?.classList.add('pick');
 }
-async function openHangar() {
+async function openHangar(reopen) {
   const el = $('#hgr');
   try { await loadShips(); } catch (e) { return toast('Could not load ships: ' + e.message); }
   el.innerHTML = `<div class="in">
     <div class="top"><button class="back" id="hgr-back">← Back</button><div><h2>Choose your ship</h2>
-      <div class="now">Trade runs are worked out for <b>${esc(shipCur.name || '?')}</b> · ${shipCur.scu || '?'} SCU${shipCur.default ? ' (the default)' : ''}. Pick a ship you own or want to try.</div></div></div>
+      <div class="now">Trade runs are worked out for <b>${esc(shipCur.name || '?')}</b> · ${shipCur.scu || '?'} SCU${shipCur.default ? ' (the default)' : ''}. Pick a ship you own or want to try.</div></div>
+      <div class="imp"><button class="back" id="hgr-imp" title="Read a hangar export from the SC Bridge Sync or HangarXPLOR browser extension (JSON or CSV)">⇪ Import my hangar</button>
+        <span>${shipOwned.length ? `${shipOwned.length} cargo ships from your hangar · imported ${esc(shipOwnedAt)}` : 'From an <a href="https://addons.mozilla.org/firefox/addon/sc-bridge-sync/" target="_blank" rel="noopener">SC Bridge Sync</a> export'}</span>
+        <a href="#" id="hgr-help" class="help">How do I import?</a>
+        <input type="file" id="hgr-file" accept=".json,.csv,application/json,text/csv" hidden></div></div>
+    <div class="guide" id="hgr-guide" hidden role="dialog" aria-modal="true" aria-labelledby="hgr-guide-t"><div class="gbox">
+      <div class="ghd"><h3 id="hgr-guide-t">Import your RSI hangar</h3><button class="x" id="hgr-guide-x" aria-label="Close">×</button></div>
+      <p class="lead">Uses the free <b>SC Bridge Sync</b> browser extension to save your hangar to a file, which homebase reads. No SC Bridge account needed.</p>
+      <ol>
+        <li><b>Install the extension.</b> <a href="https://addons.mozilla.org/firefox/addon/sc-bridge-sync/" target="_blank" rel="noopener">SC Bridge Sync for Firefox ↗</a> and click <i>Add to Firefox</i>.</li>
+        <li><b>Open your hangar on RSI.</b> Log in, then go to <a href="https://robertsspaceindustries.com/account/pledges" target="_blank" rel="noopener">My Hangar (account/pledges) ↗</a>. Other account pages won't work.</li>
+        <li><b>Wait for SC Bridge's toolbar</b> at the top of that page. It shows <i>Total Pledge Value</i> and a pledge count while it loads.</li>
+        <li><b>Click Export</b>, on the right of the toolbar: <span class="k">Refresh</span> <span class="k on">Export</span> <span class="k">Sync to SC Bridge</span></li>
+        <li><b>Keep Fleet &amp; Pledges ticked, choose JSON</b>, and click Export. A file like <code>sc-bridge-hangar-2026-12-12.json</code> lands in your Downloads.</li>
+        <li><b>Come back here</b>, click <span class="k on">⇪ Import my hangar</span> and pick that file.</li>
+      </ol>
+      <div class="gnote"><b>What gets imported:</b> ships you own that have a cargo hold. Buy-backs, paints, gear and ships with no hold are skipped. Re-import whenever your fleet changes.</div>
+      <div class="gnote"><b>Privacy:</b> the file is read on this PC only and homebase keeps just the ship list. The export also holds account details, so you can delete it afterwards.</div>
+      <div class="gnote"><b>No toolbar?</b> Make sure you're on the pledges page, reload once, and check the extension is enabled and allowed on robertsspaceindustries.com. HangarXPLOR ship list exports work too.</div>
+      <div class="gft"><button class="back" id="hgr-guide-imp">⇪ Import my hangar</button><button class="back" id="hgr-guide-ok">Got it</button></div>
+    </div></div>
     <div class="scale"><h3>Cargo scale<span>every ship by hold size · click a dot · dots in maker colours · green is yours in use · white ring is 📌 pinned</span></h3><div class="scale-svg"></div></div></div>
     <div class="bar"><div class="barin"><label class="find"><svg viewBox="0 0 24 24" width="14" height="14"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16.5 16.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
       <input class="q" id="hgr-q" placeholder="Search ships or makers" autocomplete="off" value="${esc(hgrState.q)}"></label>
-      <span class="grp"><span class="lbl">Show</span><span class="seg"><button class="chip" data-band-chip="all">All</button><button class="chip" data-band-chip="mine">📌 Pinned<small class="mine-n"></small></button>
+      <span class="grp"><span class="lbl">Show</span><span class="seg"><button class="chip" data-band-chip="all">All</button><button class="chip" data-band-chip="mine">📌 Pinned<small class="mine-n"></small></button><button class="chip" data-band-chip="owned" title="Ships from your RSI hangar (Import my hangar)">🛡 Hangar<small class="own-n"></small></button>
       ${BANDS.map(([k, n, lo, hi]) => `<button class="chip" data-band-chip="${k}" title="${hi > 1e8 ? lo + '+' : lo + '–' + hi} SCU hold">${n}</button>`).join('')}
       </span></span><span class="sort"><span class="lbl">Sort by</span><span class="seg"><span class="mkdd"><button class="chip" data-sort="maker" aria-haspopup="true" title="Sort by maker, or jump to one">Make ▾</button><div class="mkmenu" hidden></div></span><button class="chip" data-sort="scu">Biggest Hold</button><button class="chip" data-sort="profit">Best Run</button><button class="chip" data-sort="cheap">Cheapest Start</button></span></span>
       <span class="count" style="color:var(--muted);font-size:11.5px;white-space:nowrap"></span></div></div>
@@ -1216,9 +1284,16 @@ async function openHangar() {
     <div class="confirm" id="hgr-confirm" aria-live="polite"></div>
     <button class="totop" id="hgr-top" title="Back to top" aria-label="Back to top"><svg viewBox="0 0 16 16" width="13" height="13" style="vertical-align:-2px;margin-right:6px"><path d="M3 2.5h10M8 14V6M4.5 9.5 8 6l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Back to Top</button>`;
   el.hidden = false; el.scrollTop = 0; document.body.classList.add('run-open'); el.offsetHeight; el.classList.add('on'); hgrOpen = true;
-  history.pushState({hangar: true}, '', '#hangar');
+  if (!reopen) history.pushState({hangar: true}, '', '#hangar');
   drawHangar();
   $('#hgr-back').onclick = () => history.back();
+  $('#hgr-imp').onclick = () => $('#hgr-file').click();
+  const guide = $('#hgr-guide'), showGuide = on => { guide.hidden = !on; if (on) $('#hgr-guide-ok').focus(); };
+  $('#hgr-help').onclick = e => { e.preventDefault(); showGuide(true); };
+  $('#hgr-guide-x').onclick = $('#hgr-guide-ok').onclick = () => showGuide(false);
+  $('#hgr-guide-imp').onclick = () => { showGuide(false); $('#hgr-file').click(); };
+  guide.onclick = e => { if (e.target === guide) showGuide(false); };
+  $('#hgr-file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importHangar(f); };
   const bar = el.querySelector('.bar'), fit = () => el.style.setProperty('--barh', bar.offsetHeight + 'px');
   fit(); new ResizeObserver(fit).observe(bar);
   const top = $('#hgr-top');
@@ -1259,6 +1334,57 @@ function pickShip(id) {
     <button class="no" id="hgr-no">Cancel</button><button class="ok" id="hgr-ok">${isCur(s) ? 'Keep this ship' : 'Confirm ship'}</button>`;
   box.classList.add('on'); $('#hgr').classList.add('picking');
   $('#hgr-ok').focus({preventScroll: true});
+}
+// ---------- import: your RSI hangar, via an SC Bridge Sync or HangarXPLOR export ----------
+// HangarXPLOR (github.com/Dwayde/StarCitizen-HangarXPLOR) reads the hangar page while you're logged in to RSI and
+// saves a ship list as JSON (name, orig_name, ship_name, ship_code, manufacturer…) or CSV. We only read that file
+// here: every name in it is matched against the cargo ships homebase knows, and the matches become "My Hangar".
+const MAKER_WORDS = /^(aegis|anvil|aopoa|argo|banu|cnou|consolidated outland|crusader|drake|esperia|gatac|greycat( industrial)?|grey's|kruger|misc|origin|rsi|roberts space industries|tumbril|vanduul|xi'?an|mirai)\b\s*/;
+const normShip = t => String(t || '').toLowerCase().replace(/_/g, ' ').replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim().replace(MAKER_WORDS, '').trim();
+function matchShip(text) {
+  const n = normShip(text); if (!n) return null;
+  const exact = shipList.find(s => normShip(s.name) === n || normShip(s.full) === n); if (exact) return exact;
+  // otherwise the ship whose name's words all appear, the longest name first (so "Freelancer MAX" beats "Freelancer")
+  const words = new Set(n.split(' '));
+  return shipList.filter(s => normShip(s.name).split(' ').every(w => words.has(w)))
+    .sort((a, b) => normShip(b.name).length - normShip(a.name).length)[0] || null;
+}
+// a CSV line into cells, honouring "quoted, cells"
+const csvCells = line => { const out = []; let cur = '', q = false;
+  for (let i = 0; i < line.length; i++) { const c = line[i];
+    if (q) { if (c === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (c === '"') q = false; else cur += c; }
+    else if (c === '"') q = true; else if (c === ',') { out.push(cur); cur = ''; } else cur += c; }
+  out.push(cur); return out.map(c => c.trim()); };
+const SHIP_KIND = /^(ship|vehicle)$/i;
+// every ship in an export, as a list of names to try for each: SC Bridge Sync (JSON {pledges:[{items}]}, or a flat CSV
+// with manufacturer,item,kind,…,status) or HangarXPLOR (JSON [{name, orig_name, ship_code}], or CSV). Buy-backs are skipped.
+function hangarNames(text) {
+  text = text.replace(/^﻿/, '');
+  let j = null; try { j = JSON.parse(text); } catch {}
+  if (j && Array.isArray(j.pledges))
+    return j.pledges.flatMap(p => (p.items || []).filter(i => SHIP_KIND.test(i.kind || ''))
+      .map(i => [i.title, [i.manufacturer, i.title].filter(Boolean).join(' ')]));
+  if (j) { const rows = Array.isArray(j) ? j : j.ships || j.data || [];
+    return rows.map(r => typeof r === 'string' ? [r] : [r.name, r.orig_name, r.ship_name, r.ship_code].filter(Boolean)); }
+  const lines = text.split(/\r?\n/).filter(l => l.trim()), head = csvCells(lines[0] || '').map(h => h.toLowerCase());
+  const col = k => head.indexOf(k);
+  if (col('item') >= 0 && col('kind') >= 0)
+    return lines.slice(1).map(csvCells).filter(c => SHIP_KIND.test(c[col('kind')] || '') && (col('status') < 0 || c[col('status')] !== 'buyback'))
+      .map(c => [c[col('item')], [c[col('manufacturer')], c[col('item')]].filter(Boolean).join(' ')]);
+  return lines.map(l => csvCells(l.replace(/'/g, '"')).filter(c => c && !/^(true|false|\d+|\$.*)$/i.test(c)));
+}
+async function importHangar(file) {
+  if (file.size > 5e6) return toast('That file is too big to be a ship list.');
+  try { await loadShips(); } catch (e) { return toast('Could not load ships: ' + e.message); }
+  const rows = hangarNames(await file.text());
+  if (!rows.length) return toast("Couldn't read any ships from that file. Use Export on your RSI hangar page with SC Bridge Sync (JSON or CSV).");
+  const ids = new Set(); let other = 0;
+  for (const names of rows) { const hit = names.map(matchShip).find(Boolean); hit ? ids.add(hit.id) : other++; }
+  try { const r = await post('/api/ship', {owned: [...ids]}); shipOwned = r.owned; shipOwnedAt = r.owned_at; }
+  catch (e) { return toast('Could not save your hangar: ' + e.message); }
+  toast(`Imported ${ids.size} cargo ship${ids.size === 1 ? '' : 's'} from your hangar` + (other ? ` · ${other} other${other === 1 ? ' ship has no cargo hold or wasn’t' : 's have no cargo hold or weren’t'} recognised` : ''));
+  hgrState.band = ids.size ? 'owned' : 'all';
+  if (hgrOpen) { history.replaceState({hangar: true}, '', '#hangar'); hgrOpen = false; $('#hgr').hidden = true; openHangar(true); }
 }
 function closeHangar() {
   if (!hgrOpen) return; hgrOpen = false; pickShip(null);
@@ -1410,7 +1536,7 @@ function closeRun() {
 }
 addEventListener('popstate', () => { if (hgrOpen && history.state?.hangar !== true) closeHangar(); if (runOpen && !history.state?.run && !history.state?.hangar) closeRun(); });
 if (location.hash === '#run' || location.hash === '#hangar') history.replaceState(null, '', location.pathname);   // a reload doesn't bring a run view back
-addEventListener('keydown', e => { if (e.key !== 'Escape') return; const mm = $('#hgr .mkmenu'); if (mm && !mm.hidden) return mm.hidden = true; if (hgrOpen && hgrPick) return pickShip(null); if (hgrOpen) history.back(); else if (runOpen) history.state?.run ? history.back() : closeRun(); });
+addEventListener('keydown', e => { if (e.key !== 'Escape') return; const gd = $('#hgr-guide'); if (gd && !gd.hidden) return gd.hidden = true; const mm = $('#hgr .mkmenu'); if (mm && !mm.hidden) return mm.hidden = true; if (hgrOpen && hgrPick) return pickShip(null); if (hgrOpen) history.back(); else if (runOpen) history.state?.run ? history.back() : closeRun(); });
 $('#loops').addEventListener('click', e => { const c = e.target.closest('[data-run]'); if (!c) return; const [sys, i] = c.dataset.run.split('|'); openRun(sys, +i); });
 async function loadTicker() {
   let d; try { d = await (await fetch('/api/ticker')).json(); } catch { return; }
@@ -1981,8 +2107,58 @@ const HB = window.HB || {hide: [], zipEdit: false};
 const shown = p => !HB.hide.includes(p);
 // panels hidden on this install (settings.hide_panels; a Windows install hides the house-hardware ones)
 for (const [p, id] of [['health', '#hl-panel'], ['backlight', '#bl-panel'], ['locks', '#lk-panel'], ['power', '#pw-panel'], ['temps', '#ht-panel']]) if (!shown(p)) $(id)?.remove();
-if (!$('.stack.quad > .panel')) { $('.stack.quad').remove(); $('.station').classList.add('duo'); }
-if (!shown('health') || !shown('backlight') && !shown('locks')) $('.station').classList.add('lite');
+
+// arrange: drag the boxes below Links into any order and give each a width (3 to 12 of 12 columns)
+const board = $('#board'), SPANS = [3, 4, 5, 6, 7, 8, 9, 12];
+const boxes = () => [...board.children].filter(b => b.dataset.box);
+const DEFAULT = boxes().map(b => [b.dataset.box, +b.dataset.span]);
+function applyLayout(lay) {
+  const els = Object.fromEntries(boxes().map(b => [b.dataset.box, b]));
+  const order = (lay.order || []).filter(k => els[k]);
+  for (const [k] of DEFAULT) if (els[k] && !order.includes(k)) {   // a box added since you arranged goes after its usual neighbour
+    const before = DEFAULT.map(d => d[0]).slice(0, DEFAULT.findIndex(d => d[0] === k)).reverse().find(p => order.includes(p));
+    order.splice(before ? order.indexOf(before) + 1 : 0, 0, k);
+  }
+  order.forEach(k => board.append(els[k]));
+  for (const [k, span] of DEFAULT) if (els[k]) setSpan(els[k], SPANS.includes(lay.spans?.[k]) ? lay.spans[k] : span);
+}
+function setSpan(b, n) { b.dataset.span = n; b.style.setProperty('--span', n); const w = b.querySelector('.bx b'); if (w) w.textContent = `${n}/12`; }
+const layoutNow = () => ({order: boxes().map(b => b.dataset.box), spans: Object.fromEntries(boxes().map(b => [b.dataset.box, +b.dataset.span]))});
+const saveLayout = () => post('/api/layout', layoutNow()).catch(e => toast('Layout not saved: ' + e.message));
+boxes().forEach(b => b.insertAdjacentHTML('beforeend',
+  '<div class="bx"><span class="grip" title="Drag to move">⠿</span><button data-w="-1" title="Narrower">−</button><b></b><button data-w="1" title="Wider">+</button></div>'));
+applyLayout(HB.layout || {});
+function arrange(on) {
+  board.classList.toggle('arranging', on); document.body.classList.toggle('arranging-on', on);
+  $('#arrange').textContent = on ? 'Confirm' : 'Arrange';
+  boxes().forEach(b => b.draggable = on);
+}
+const confirmLayout = () => { arrange(false); saveLayout(); toast('Layout saved'); };
+$('#arrange').onclick = () => board.classList.contains('arranging') ? confirmLayout() : arrange(true);
+$('#arr-done').onclick = confirmLayout;
+$('#arr-reset').onclick = () => { applyLayout({order: DEFAULT.map(d => d[0])}); saveLayout(); toast('Back to the standard layout'); };
+board.addEventListener('click', e => {
+  const w = e.target.closest('.bx [data-w]'); if (!w) return;
+  const b = w.closest('.box'), i = SPANS.indexOf(+b.dataset.span) + +w.dataset.w;
+  if (i >= 0 && i < SPANS.length) { setSpan(b, SPANS[i]); saveLayout(); }
+});
+let lifted = null;
+board.addEventListener('dragstart', e => {
+  if (!board.classList.contains('arranging')) return;
+  lifted = e.target.closest('.box'); if (!lifted) return;
+  e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', lifted.dataset.box);
+  requestAnimationFrame(() => lifted?.classList.add('lifted'));
+});
+board.addEventListener('dragover', e => {
+  if (!lifted) return; e.preventDefault();
+  const over = e.target.closest('.box'); if (!over || over === lifted) return;
+  const r = over.getBoundingClientRect();
+  // the left half of a box drops before it, the right half after (whole rows: top half / bottom half)
+  const after = +over.dataset.span >= 12 ? e.clientY > r.top + r.height / 2 : e.clientX > r.left + r.width / 2;
+  if (after ? over.nextElementSibling !== lifted : over.previousElementSibling !== lifted) over[after ? 'after' : 'before'](lifted);
+});
+board.addEventListener('drop', e => e.preventDefault());
+board.addEventListener('dragend', () => { if (!lifted) return; lifted.classList.remove('lifted'); lifted = null; saveLayout(); });
 function every(fn, ms, on = true) { if (on) { fn(); setInterval(fn, ms); } }
 every(loadWeather, 600000); every(loadHealth, 5000, shown('health')); every(loadNet, 30000);
 every(loadBacklight, 15000, shown('backlight')); every(loadTemps, 30000, shown('temps')); every(loadLocks, 30000, shown('locks'));
@@ -1992,7 +2168,7 @@ let newsFirst = true;
 async function loadNews() { try { newsData = await (await fetch('/api/news')).json(); ttyChannel(newsFirst); newsFirst = false; } catch {} }
 
 loadTicker(); loadNews(); setInterval(loadTicker, 60000); setInterval(loadNews, 900000);
-loadStatus(); loadRepos(); loadLinks();
+loadStatus(); loadRepos(); loadLinks(); setInterval(loadBrowsed, 300000);
 setInterval(loadStatus, 10000); setInterval(() => loadRepos(), 60000);
 </script>
 </body>

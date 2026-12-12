@@ -134,9 +134,78 @@ def _fans(names):
     return out
 
 
+# ---------- health on Windows (ctypes, no extra packages) ----------
+
+_win_cpu_last = None
+
+
+def _win_cpu_pct():
+    import ctypes
+    from ctypes import wintypes
+    global _win_cpu_last
+    idle, kern, user = wintypes.FILETIME(), wintypes.FILETIME(), wintypes.FILETIME()
+    if not ctypes.windll.kernel32.GetSystemTimes(ctypes.byref(idle), ctypes.byref(kern), ctypes.byref(user)):
+        return None
+    v = lambda f: (f.dwHighDateTime << 32) | f.dwLowDateTime
+    i, total = v(idle), v(kern) + v(user)     # kernel time includes idle time
+    prev, _win_cpu_last = _win_cpu_last, (i, total)
+    if not prev or total == prev[1]:
+        return None
+    return round(100 * (1 - (i - prev[0]) / (total - prev[1])))
+
+
+def _win_mem():
+    import ctypes
+
+    class MEMORYSTATUSEX(ctypes.Structure):
+        _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
+                    ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                    ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                    ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+                    ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+    m = MEMORYSTATUSEX()
+    m.dwLength = ctypes.sizeof(m)
+    if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)):
+        return None, None
+    return m.ullTotalPhys, m.ullTotalPhys - m.ullAvailPhys
+
+
+def _win_disks():
+    import ctypes
+    import shutil
+    out, mask = [], ctypes.windll.kernel32.GetLogicalDrives()
+    for n in range(26):
+        if not mask & (1 << n):
+            continue
+        root = f"{chr(65 + n)}:\\"
+        if ctypes.windll.kernel32.GetDriveTypeW(root) != 3:   # 3 = fixed disk (skips USB sticks, DVD, network)
+            continue
+        try:
+            u = shutil.disk_usage(root)
+        except OSError:
+            continue
+        if u.total < 4 << 30:
+            continue
+        out.append({"mount": root[:2], "dev": root[:2], "total": u.total, "free": u.free})
+    return out
+
+
+def _win_health():
+    import ctypes
+    ctypes.windll.kernel32.GetTickCount64.restype = ctypes.c_ulonglong
+    total, used = _win_mem()
+    # CPU/NVMe temperatures and fan speeds need a kernel driver on Windows, so they show as –
+    return {"supported": True, "cpu": _win_cpu_pct(), "cpu_temp": None, "load": None, "cores": os.cpu_count(),
+            "ram_total": total, "ram_used": used, "nvme_temp": None, "gpus": _gpu(), "disks": _win_disks(),
+            "uptime": ctypes.windll.kernel32.GetTickCount64() / 1000, "fans": []}
+
+
 def health(fan_names=None):
     if WINDOWS:
-        return {"supported": False}
+        try:
+            return _win_health()
+        except Exception:
+            return {"supported": False}
     mem = {}
     for line in Path("/proc/meminfo").read_text().splitlines():
         k, v = line.split(":")

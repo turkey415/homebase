@@ -56,8 +56,8 @@ itself and any app card with `"proc"` (its .exe name) and `"start"`, with Start,
 and Restart buttons; "At login" means a shortcut of the same name is in the Startup
 folder. Windows services named in `windows_services` are listed view-only.
 
-On Windows the PC health, TV backlight, House temps, Locks and Power panels are hidden (they need this house's
-Linux sensors, WLED, Shelly/HA sensors, Schlage locks and Shellys), and the Weather card has a ZIP button: the ZIP it
+On Windows the TV backlight, House temps, Locks and Power panels are hidden (they need this house's
+WLED, Shelly/HA sensors, Schlage locks and Shellys), and the Weather card has a ZIP button: the ZIP it
 saves (`alerts.zip`) drives both the Weather card and the emergency board. Override with
 `"hide_panels": [...]` (any of `health`, `backlight`, `locks`, `power`, `temps`) and `"zip_edit": true/false`
 in settings.json.
@@ -79,7 +79,11 @@ Updates and holds read the system dnf cache (`/var/cache/libdnf5`), so they're
 as fresh as the last update or `dnf makecache`.
 
 Also: `trade.ship_scu` / `trade.alert_min` (loop size and 🔥 threshold; the ticker's ship button opens
-the Hangar to pick your ship, which sets `trade.ship` / `ship_scu` / `ship_id`, and 📌 pins up to 12 into `trade.hangar`),
+the Hangar to pick your ship, which sets `trade.ship` / `ship_scu` / `ship_id`, and 📌 pins up to 12 into `trade.hangar`; ⇪ Import my hangar reads an SC Bridge Sync or HangarXPLOR
+export of your RSI hangar into `trade.owned`),
+`history` (`frequent` / `recent`: how many sites the Frequent and Recent link groups show, read from
+Firefox and Chrome/Edge/Brave history on this PC, 0 hides a group; `exclude`: hosts to leave out,
+which the × on a tile in Edit mode adds to, while its + copies the site into your links),
 `coins`, `news` (RSS feeds), `repo_roots`, `system_services` / `windows_services`,
 `power.subnet` (where to look for Shellys), `ups` (`{name, host, port}` of a NUT
 server; default `goldenmate` on `127.0.0.1:3493`, the strip hides if none answers).
