@@ -32,6 +32,7 @@ import power
 import sensors
 import locks
 import system
+import tls
 import ups
 import watch
 
@@ -851,6 +852,7 @@ if __name__ == "__main__":
     a = ap.parse_args()
     PORT = a.port
     MINE = load("settings.json").get("github_user", MINE)
+    tls.install()   # skip expired certificates Windows keeps cached (see tls.py)
     for d in (CONF, STATE, CACHE):
         d.mkdir(parents=True, exist_ok=True)
     threading.Thread(target=repos, daemon=True).start()
