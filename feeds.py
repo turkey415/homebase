@@ -143,16 +143,24 @@ def trade_loops(cfg):
         fresh = [r for r in rows if now - (r.get("date_modified") or 0) < windows[0] * 3600]
         loops = _loops(fresh, terms, comms, scu, now)
         by_system = {}
+        route = lambda l: (l["out"]["commodity"], frozenset((l["out"]["from"], l["out"]["to"])))
         for sysname in systems:
+            # freshest prices first; reach further back only until there are 3 different runs
+            # (Nyx gets few reports, so its 24 h window can hold just one)
+            got, keys, used = [], set(), windows[0]
             for hours in windows:
                 pick = [l for l in (loops if hours == windows[0] else
                                     _loops([r for r in rows if now - (r.get("date_modified") or 0) < hours * 3600
                                             and terms.get(r["id_terminal"], {}).get("star_system_name") == sysname],
                                            terms, comms, scu, now))
                         if l["system"] == sysname]
-                if pick:
-                    by_system[sysname] = {"loops": pick[:3], "window_h": hours}
+                for l in pick:
+                    if len(got) < 3 and route(l) not in keys:
+                        got.append(l); keys.add(route(l)); used = hours
+                if len(got) >= 3:
                     break
+            if got:
+                by_system[sysname] = {"loops": got, "window_h": used}
         return {"loops": loops[:10], "by_system": by_system, "ship_scu": scu, "t": now, "prices": len(fresh)}
 
     return cached("loops", 1800, fetch)
