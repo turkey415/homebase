@@ -147,6 +147,21 @@ def set_ship(sid, own=None):
     return {"current": ship_now(t), "hangar": t.get("hangar", [])}
 
 
+def set_owned(ids):
+    """The ships in your RSI hangar, as matched from a HangarXPLOR export on the page. Replaces the last import."""
+    if not isinstance(ids, list):
+        raise ValueError("owned must be a list of ship ids")
+    known = {x["id"] for x in feeds.ships().get("ships", [])}
+    owned = sorted({int(i) for i in ids if isinstance(i, int) and i in known})
+    path = CONF / "settings.json"
+    raw = json.loads(path.read_text()) if path.exists() else {}
+    t = {**load("settings.json")["trade"], **raw.get("trade", {})}
+    t["owned"], t["owned_at"] = owned, time.strftime("%Y-%m-%d")
+    raw["trade"] = t
+    save("settings.json", raw)
+    return {"owned": owned, "owned_at": t["owned_at"]}
+
+
 def browsed():
     """Frequent and recent sites from this PC's browsers, minus your own links and apps."""
     mine = [l["url"] for l in load("links.json")] + [a["url"] for a in load("apps.json") if a.get("url")]
@@ -732,7 +747,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/ships":
             t = load("settings.json")["trade"]
             return self.send(200, {**feeds.ships(), **feeds.ship_best(t), "current": ship_now(t),
-                                   "hangar": [int(x) for x in t.get("hangar", []) if str(x).isdigit()]})
+                                   "hangar": [int(x) for x in t.get("hangar", []) if str(x).isdigit()],
+                                   "owned": [int(x) for x in t.get("owned", []) if str(x).isdigit()], "owned_at": t.get("owned_at", "")})
         if path == "/api/ticker":
             s = load("settings.json")
             return self.send(200, {"prices": feeds.prices(s["coins"]), "loops": feeds.trade_loops(s["trade"]),
@@ -836,6 +852,8 @@ class Handler(BaseHTTPRequestHandler):
                 save("layout.json", clean_layout(data))
                 return self.send(200, {"ok": True})
             if path == "/api/ship":
+                if "owned" in data:
+                    return self.send(200, set_owned(data["owned"]))
                 return self.send(200, set_ship(data.get("id"), data.get("own")))
             if path == "/api/start":
                 app = next(a for a in load("apps.json") if a["id"] == data.get("id") and a.get("start"))

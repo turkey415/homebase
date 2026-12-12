@@ -438,6 +438,26 @@ body.run-open { overflow: hidden; }
 .hgr .confirm .no { margin-left: auto; } .hgr .confirm button { padding: 10px 20px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--raised); color: var(--text); font: 700 15px var(--sans); cursor: pointer; white-space: nowrap; }
 .hgr .confirm .ok { background: var(--accent); border-color: var(--accent); color: #fff; } .hgr .confirm .ok:hover { filter: brightness(1.12); } .hgr .confirm .no:hover { border-color: var(--accent); }
 .hgr.picking .totop { bottom: 120px; } .hgr.picking .grid-in { padding-bottom: 130px; }
+.hgr .ship .use.own { background: #8fb8ee; color: #0b1a2e; }
+.hgr .imp { margin-left: auto; display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12.5px; } .hgr .imp a { color: var(--accent); }
+.hgr .imp .help { color: var(--accent); font-size: 12.5px; white-space: nowrap; } .hgr .imp .help:hover { text-decoration: underline; }
+.hgr .guide { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 20px; background: rgba(0,0,0,.6); backdrop-filter: blur(3px); }
+.hgr .guide[hidden] { display: none; }
+.hgr .gbox { width: min(640px, 100%); max-height: calc(100vh - 40px); overflow: auto; padding: 22px 24px; border-radius: 14px; border: 1px solid var(--line-2);
+  background: linear-gradient(180deg, var(--panel-2), var(--panel)); box-shadow: 0 24px 60px rgba(0,0,0,.6); font-size: 14px; line-height: 1.5; }
+.hgr .ghd { display: flex; align-items: center; margin-bottom: 6px; } .hgr .ghd h3 { margin: 0; font-size: 19px; }
+.hgr .ghd .x { margin-left: auto; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line-2); background: none; color: var(--text-2); font-size: 18px; cursor: pointer; }
+.hgr .gbox .lead { color: var(--text-2); margin: 0 0 14px; }
+.hgr .gbox ol { margin: 0 0 14px; padding: 0; list-style: none; counter-reset: st; display: grid; gap: 10px; }
+.hgr .gbox li { position: relative; padding-left: 38px; counter-increment: st; }
+.hgr .gbox li::before { content: counter(st); position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--accent); color: #fff; font-weight: 700; font-size: 13px; }
+.hgr .gbox a { color: var(--accent); } .hgr .gbox code { font: 12px var(--mono); color: var(--text-2); }
+.hgr .gbox .k { display: inline-block; padding: 1px 8px; margin: 1px 2px; border-radius: 5px; border: 1px solid var(--line-2); background: var(--raised); font-size: 12px; }
+.hgr .gbox .k.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 25%, var(--raised)); }
+.hgr .gnote { margin-top: 8px; padding: 8px 12px; border-radius: 8px; background: rgba(255,255,255,.04); border: 1px solid var(--line); color: var(--text-2); font-size: 13px; }
+.hgr .gnote b { color: var(--text); }
+.hgr .gft { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
 .hgr .none { padding: 40px; text-align: center; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .hgr, .hgr .ship { transition: none; } }
 @media (prefers-reduced-motion: reduce) { .run, .loop { transition: none; } }
@@ -1084,6 +1104,7 @@ function showLoops(sys) {
   Promise.all(anims.map(a => a.finished)).then(() => { if (loopsAnims === anims) loopsEnd?.(); }).catch(() => {});
 }
 // ---------- ship: which hold the runs are sized for, and the hangar to change it ----------
+let shipOwned = [], shipOwnedAt = '';
 let shipCur = {}, shipMine = [], shipList = null, shipAt = 0, hgrOpen = false, hgrState = {band: 'all', sort: 'maker', q: ''};
 const makerHue = m => { let h = 0; for (const c of m) h = (h * 33 + c.charCodeAt(0)) % 360; return h; };
 const makerTag = m => (m === 'C.O.' ? 'CO' : m.replace(/[^A-Za-z]/g, '').slice(0, m.length <= 4 ? 4 : 3)).toUpperCase();
@@ -1134,7 +1155,8 @@ async function loadShips(force) {
   if (shipList && !force && Date.now() - shipAt < 300000) return;
   const d = await (await fetch('/api/ships')).json();
   shipList = (d.ships || []).map(s => ({...s, best: d.best?.[s.scu] || d.best?.[String(s.scu)] || null}));
-  shipMine = (d.hangar || []).map(Number); shipCur = d.current || shipCur; shipAt = Date.now();
+  shipMine = (d.hangar || []).map(Number); shipOwned = (d.owned || []).map(Number); shipOwnedAt = d.owned_at || '';
+  shipCur = d.current || shipCur; shipAt = Date.now();
 }
 async function useShip(id) {
   const s = shipList?.find(x => x.id === id); if (!s) return;
@@ -1172,7 +1194,7 @@ function scaleSvg(list) {
 }
 function hangarList() {
   const q = hgrState.q.trim().toLowerCase();
-  let list = shipList.filter(s => (hgrState.band === 'all' || (hgrState.band === 'mine' ? shipMine.includes(s.id) : bandOf(s.scu) === hgrState.band))
+  let list = shipList.filter(s => (hgrState.band === 'all' || (hgrState.band === 'mine' ? shipMine.includes(s.id) : hgrState.band === 'owned' ? shipOwned.includes(s.id) : bandOf(s.scu) === hgrState.band))
     && (!q || (s.name + ' ' + s.maker + ' ' + s.full).toLowerCase().includes(q)));
   const by = {scu: (a, b) => b.scu - a.scu, profit: (a, b) => (b.best?.profit || 0) - (a.best?.profit || 0),
     cheap: (a, b) => (a.best?.invest ?? 9e12) - (b.best?.invest ?? 9e12),
@@ -1201,7 +1223,7 @@ function holdVs(s, cur, ratio) {
 function shipCard(s) {
   const cur = isCur(s), ratio = shipCur.scu ? s.scu / shipCur.scu : 0;
   return `<div class="ship${cur ? ' cur' : ''}" style="--mc:${makerCol(s.maker)}" data-maker="${esc(s.maker)}" data-use="${s.id}" role="button" tabindex="0" title="Work out trade runs for the ${esc(s.name)}">
-    ${cur ? '<span class="use">In use</span>' : ''}
+    ${cur ? '<span class="use">In use</span>' : shipOwned.includes(s.id) ? '<span class="use own">In your hangar</span>' : ''}
     <div class="hd"><div class="nm"><span>${esc(s.maker)}</span><b class="${s.name.length > 22 ? 'long' : ''}" title="${esc(s.full)}">${esc(s.name)}</b></div>
       <button class="star${shipMine.includes(s.id) ? ' on' : ''}" data-own="${s.id}" title="${shipMine.includes(s.id) ? 'Unpin' : 'Pin to My Pinned Ships'}">📌</button></div>
     ${shipPhoto(s)}
@@ -1218,20 +1240,40 @@ function drawHangar() {
   $('#hgr .count').textContent = `${list.length}/${shipList.length}`;
   document.querySelectorAll('#hgr [data-band-chip]').forEach(c => c.classList.toggle('on', c.dataset.bandChip === hgrState.band));
   document.querySelectorAll('#hgr [data-sort]').forEach(c => c.classList.toggle('on', c.dataset.sort === hgrState.sort));
-  $('#hgr .mine-n').textContent = shipMine.length;
+  $('#hgr .mine-n').textContent = shipMine.length; $('#hgr .own-n').textContent = shipOwned.length;
   el.innerHTML = list.map(shipCard).join('') || '<div class="none">No ships match. Try another size or clear the search.</div>';
   if (hgrPick) el.querySelector(`[data-use="${hgrPick}"]`)?.classList.add('pick');
 }
-async function openHangar() {
+async function openHangar(reopen) {
   const el = $('#hgr');
   try { await loadShips(); } catch (e) { return toast('Could not load ships: ' + e.message); }
   el.innerHTML = `<div class="in">
     <div class="top"><button class="back" id="hgr-back">← Back</button><div><h2>Choose your ship</h2>
-      <div class="now">Trade runs are worked out for <b>${esc(shipCur.name || '?')}</b> · ${shipCur.scu || '?'} SCU${shipCur.default ? ' (the default)' : ''}. Pick a ship you own or want to try.</div></div></div>
+      <div class="now">Trade runs are worked out for <b>${esc(shipCur.name || '?')}</b> · ${shipCur.scu || '?'} SCU${shipCur.default ? ' (the default)' : ''}. Pick a ship you own or want to try.</div></div>
+      <div class="imp"><button class="back" id="hgr-imp" title="Read a hangar export from the SC Bridge Sync or HangarXPLOR browser extension (JSON or CSV)">⇪ Import my hangar</button>
+        <span>${shipOwned.length ? `${shipOwned.length} cargo ships from your hangar · imported ${esc(shipOwnedAt)}` : 'From an <a href="https://addons.mozilla.org/firefox/addon/sc-bridge-sync/" target="_blank" rel="noopener">SC Bridge Sync</a> export'}</span>
+        <a href="#" id="hgr-help" class="help">How do I import?</a>
+        <input type="file" id="hgr-file" accept=".json,.csv,application/json,text/csv" hidden></div></div>
+    <div class="guide" id="hgr-guide" hidden role="dialog" aria-modal="true" aria-labelledby="hgr-guide-t"><div class="gbox">
+      <div class="ghd"><h3 id="hgr-guide-t">Import your RSI hangar</h3><button class="x" id="hgr-guide-x" aria-label="Close">×</button></div>
+      <p class="lead">Uses the free <b>SC Bridge Sync</b> browser extension to save your hangar to a file, which homebase reads. No SC Bridge account needed.</p>
+      <ol>
+        <li><b>Install the extension.</b> <a href="https://addons.mozilla.org/firefox/addon/sc-bridge-sync/" target="_blank" rel="noopener">SC Bridge Sync for Firefox ↗</a> and click <i>Add to Firefox</i>.</li>
+        <li><b>Open your hangar on RSI.</b> Log in, then go to <a href="https://robertsspaceindustries.com/account/pledges" target="_blank" rel="noopener">My Hangar (account/pledges) ↗</a>. Other account pages won't work.</li>
+        <li><b>Wait for SC Bridge's toolbar</b> at the top of that page. It shows <i>Total Pledge Value</i> and a pledge count while it loads.</li>
+        <li><b>Click Export</b>, on the right of the toolbar: <span class="k">Refresh</span> <span class="k on">Export</span> <span class="k">Sync to SC Bridge</span></li>
+        <li><b>Keep Fleet &amp; Pledges ticked, choose JSON</b>, and click Export. A file like <code>sc-bridge-hangar-2026-12-12.json</code> lands in your Downloads.</li>
+        <li><b>Come back here</b>, click <span class="k on">⇪ Import my hangar</span> and pick that file.</li>
+      </ol>
+      <div class="gnote"><b>What gets imported:</b> ships you own that have a cargo hold. Buy-backs, paints, gear and ships with no hold are skipped. Re-import whenever your fleet changes.</div>
+      <div class="gnote"><b>Privacy:</b> the file is read on this PC only and homebase keeps just the ship list. The export also holds account details, so you can delete it afterwards.</div>
+      <div class="gnote"><b>No toolbar?</b> Make sure you're on the pledges page, reload once, and check the extension is enabled and allowed on robertsspaceindustries.com. HangarXPLOR ship list exports work too.</div>
+      <div class="gft"><button class="back" id="hgr-guide-imp">⇪ Import my hangar</button><button class="back" id="hgr-guide-ok">Got it</button></div>
+    </div></div>
     <div class="scale"><h3>Cargo scale<span>every ship by hold size · click a dot · dots in maker colours · green is yours in use · white ring is 📌 pinned</span></h3><div class="scale-svg"></div></div></div>
     <div class="bar"><div class="barin"><label class="find"><svg viewBox="0 0 24 24" width="14" height="14"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16.5 16.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
       <input class="q" id="hgr-q" placeholder="Search ships or makers" autocomplete="off" value="${esc(hgrState.q)}"></label>
-      <span class="grp"><span class="lbl">Show</span><span class="seg"><button class="chip" data-band-chip="all">All</button><button class="chip" data-band-chip="mine">📌 Pinned<small class="mine-n"></small></button>
+      <span class="grp"><span class="lbl">Show</span><span class="seg"><button class="chip" data-band-chip="all">All</button><button class="chip" data-band-chip="mine">📌 Pinned<small class="mine-n"></small></button><button class="chip" data-band-chip="owned" title="Ships from your RSI hangar (Import my hangar)">🛡 Hangar<small class="own-n"></small></button>
       ${BANDS.map(([k, n, lo, hi]) => `<button class="chip" data-band-chip="${k}" title="${hi > 1e8 ? lo + '+' : lo + '–' + hi} SCU hold">${n}</button>`).join('')}
       </span></span><span class="sort"><span class="lbl">Sort by</span><span class="seg"><span class="mkdd"><button class="chip" data-sort="maker" aria-haspopup="true" title="Sort by maker, or jump to one">Make ▾</button><div class="mkmenu" hidden></div></span><button class="chip" data-sort="scu">Biggest Hold</button><button class="chip" data-sort="profit">Best Run</button><button class="chip" data-sort="cheap">Cheapest Start</button></span></span>
       <span class="count" style="color:var(--muted);font-size:11.5px;white-space:nowrap"></span></div></div>
@@ -1240,9 +1282,16 @@ async function openHangar() {
     <div class="confirm" id="hgr-confirm" aria-live="polite"></div>
     <button class="totop" id="hgr-top" title="Back to top" aria-label="Back to top"><svg viewBox="0 0 16 16" width="13" height="13" style="vertical-align:-2px;margin-right:6px"><path d="M3 2.5h10M8 14V6M4.5 9.5 8 6l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Back to Top</button>`;
   el.hidden = false; el.scrollTop = 0; document.body.classList.add('run-open'); el.offsetHeight; el.classList.add('on'); hgrOpen = true;
-  history.pushState({hangar: true}, '', '#hangar');
+  if (!reopen) history.pushState({hangar: true}, '', '#hangar');
   drawHangar();
   $('#hgr-back').onclick = () => history.back();
+  $('#hgr-imp').onclick = () => $('#hgr-file').click();
+  const guide = $('#hgr-guide'), showGuide = on => { guide.hidden = !on; if (on) $('#hgr-guide-ok').focus(); };
+  $('#hgr-help').onclick = e => { e.preventDefault(); showGuide(true); };
+  $('#hgr-guide-x').onclick = $('#hgr-guide-ok').onclick = () => showGuide(false);
+  $('#hgr-guide-imp').onclick = () => { showGuide(false); $('#hgr-file').click(); };
+  guide.onclick = e => { if (e.target === guide) showGuide(false); };
+  $('#hgr-file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importHangar(f); };
   const bar = el.querySelector('.bar'), fit = () => el.style.setProperty('--barh', bar.offsetHeight + 'px');
   fit(); new ResizeObserver(fit).observe(bar);
   const top = $('#hgr-top');
@@ -1283,6 +1332,57 @@ function pickShip(id) {
     <button class="no" id="hgr-no">Cancel</button><button class="ok" id="hgr-ok">${isCur(s) ? 'Keep this ship' : 'Confirm ship'}</button>`;
   box.classList.add('on'); $('#hgr').classList.add('picking');
   $('#hgr-ok').focus({preventScroll: true});
+}
+// ---------- import: your RSI hangar, via an SC Bridge Sync or HangarXPLOR export ----------
+// HangarXPLOR (github.com/Dwayde/StarCitizen-HangarXPLOR) reads the hangar page while you're logged in to RSI and
+// saves a ship list as JSON (name, orig_name, ship_name, ship_code, manufacturer…) or CSV. We only read that file
+// here: every name in it is matched against the cargo ships homebase knows, and the matches become "My Hangar".
+const MAKER_WORDS = /^(aegis|anvil|aopoa|argo|banu|cnou|consolidated outland|crusader|drake|esperia|gatac|greycat( industrial)?|grey's|kruger|misc|origin|rsi|roberts space industries|tumbril|vanduul|xi'?an|mirai)\b\s*/;
+const normShip = t => String(t || '').toLowerCase().replace(/_/g, ' ').replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim().replace(MAKER_WORDS, '').trim();
+function matchShip(text) {
+  const n = normShip(text); if (!n) return null;
+  const exact = shipList.find(s => normShip(s.name) === n || normShip(s.full) === n); if (exact) return exact;
+  // otherwise the ship whose name's words all appear, the longest name first (so "Freelancer MAX" beats "Freelancer")
+  const words = new Set(n.split(' '));
+  return shipList.filter(s => normShip(s.name).split(' ').every(w => words.has(w)))
+    .sort((a, b) => normShip(b.name).length - normShip(a.name).length)[0] || null;
+}
+// a CSV line into cells, honouring "quoted, cells"
+const csvCells = line => { const out = []; let cur = '', q = false;
+  for (let i = 0; i < line.length; i++) { const c = line[i];
+    if (q) { if (c === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (c === '"') q = false; else cur += c; }
+    else if (c === '"') q = true; else if (c === ',') { out.push(cur); cur = ''; } else cur += c; }
+  out.push(cur); return out.map(c => c.trim()); };
+const SHIP_KIND = /^(ship|vehicle)$/i;
+// every ship in an export, as a list of names to try for each: SC Bridge Sync (JSON {pledges:[{items}]}, or a flat CSV
+// with manufacturer,item,kind,…,status) or HangarXPLOR (JSON [{name, orig_name, ship_code}], or CSV). Buy-backs are skipped.
+function hangarNames(text) {
+  text = text.replace(/^﻿/, '');
+  let j = null; try { j = JSON.parse(text); } catch {}
+  if (j && Array.isArray(j.pledges))
+    return j.pledges.flatMap(p => (p.items || []).filter(i => SHIP_KIND.test(i.kind || ''))
+      .map(i => [i.title, [i.manufacturer, i.title].filter(Boolean).join(' ')]));
+  if (j) { const rows = Array.isArray(j) ? j : j.ships || j.data || [];
+    return rows.map(r => typeof r === 'string' ? [r] : [r.name, r.orig_name, r.ship_name, r.ship_code].filter(Boolean)); }
+  const lines = text.split(/\r?\n/).filter(l => l.trim()), head = csvCells(lines[0] || '').map(h => h.toLowerCase());
+  const col = k => head.indexOf(k);
+  if (col('item') >= 0 && col('kind') >= 0)
+    return lines.slice(1).map(csvCells).filter(c => SHIP_KIND.test(c[col('kind')] || '') && (col('status') < 0 || c[col('status')] !== 'buyback'))
+      .map(c => [c[col('item')], [c[col('manufacturer')], c[col('item')]].filter(Boolean).join(' ')]);
+  return lines.map(l => csvCells(l.replace(/'/g, '"')).filter(c => c && !/^(true|false|\d+|\$.*)$/i.test(c)));
+}
+async function importHangar(file) {
+  if (file.size > 5e6) return toast('That file is too big to be a ship list.');
+  try { await loadShips(); } catch (e) { return toast('Could not load ships: ' + e.message); }
+  const rows = hangarNames(await file.text());
+  if (!rows.length) return toast("Couldn't read any ships from that file. Use Export on your RSI hangar page with SC Bridge Sync (JSON or CSV).");
+  const ids = new Set(); let other = 0;
+  for (const names of rows) { const hit = names.map(matchShip).find(Boolean); hit ? ids.add(hit.id) : other++; }
+  try { const r = await post('/api/ship', {owned: [...ids]}); shipOwned = r.owned; shipOwnedAt = r.owned_at; }
+  catch (e) { return toast('Could not save your hangar: ' + e.message); }
+  toast(`Imported ${ids.size} cargo ship${ids.size === 1 ? '' : 's'} from your hangar` + (other ? ` · ${other} other${other === 1 ? ' ship has no cargo hold or wasn’t' : 's have no cargo hold or weren’t'} recognised` : ''));
+  hgrState.band = ids.size ? 'owned' : 'all';
+  if (hgrOpen) { history.replaceState({hangar: true}, '', '#hangar'); hgrOpen = false; $('#hgr').hidden = true; openHangar(true); }
 }
 function closeHangar() {
   if (!hgrOpen) return; hgrOpen = false; pickShip(null);
@@ -1429,7 +1529,7 @@ function closeRun() {
 }
 addEventListener('popstate', () => { if (hgrOpen && history.state?.hangar !== true) closeHangar(); if (runOpen && !history.state?.run && !history.state?.hangar) closeRun(); });
 if (location.hash === '#run' || location.hash === '#hangar') history.replaceState(null, '', location.pathname);   // a reload doesn't bring a run view back
-addEventListener('keydown', e => { if (e.key !== 'Escape') return; const mm = $('#hgr .mkmenu'); if (mm && !mm.hidden) return mm.hidden = true; if (hgrOpen && hgrPick) return pickShip(null); if (hgrOpen) history.back(); else if (runOpen) history.state?.run ? history.back() : closeRun(); });
+addEventListener('keydown', e => { if (e.key !== 'Escape') return; const gd = $('#hgr-guide'); if (gd && !gd.hidden) return gd.hidden = true; const mm = $('#hgr .mkmenu'); if (mm && !mm.hidden) return mm.hidden = true; if (hgrOpen && hgrPick) return pickShip(null); if (hgrOpen) history.back(); else if (runOpen) history.state?.run ? history.back() : closeRun(); });
 $('#loops').addEventListener('click', e => { const c = e.target.closest('[data-run]'); if (!c) return; const [sys, i] = c.dataset.run.split('|'); openRun(sys, +i); });
 async function loadTicker() {
   let d; try { d = await (await fetch('/api/ticker')).json(); } catch { return; }

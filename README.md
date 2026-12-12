@@ -79,7 +79,8 @@ Updates and holds read the system dnf cache (`/var/cache/libdnf5`), so they're
 as fresh as the last update or `dnf makecache`.
 
 Also: `trade.ship_scu` / `trade.alert_min` (loop size and 🔥 threshold; the ticker's ship button opens
-the Hangar to pick your ship, which sets `trade.ship` / `ship_scu` / `ship_id`, and 📌 pins up to 12 into `trade.hangar`),
+the Hangar to pick your ship, which sets `trade.ship` / `ship_scu` / `ship_id`, and 📌 pins up to 12 into `trade.hangar`; ⇪ Import my hangar reads an SC Bridge Sync or HangarXPLOR
+export of your RSI hangar into `trade.owned`),
 `history` (`frequent` / `recent`: how many sites the Frequent and Recent link groups show, read from
 Firefox and Chrome/Edge/Brave history on this PC, 0 hides a group; `exclude`: hosts to leave out,
 which the × on a tile in Edit mode adds to, while its + copies the site into your links),
