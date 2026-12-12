@@ -83,8 +83,6 @@ section { margin-bottom: 30px; }
 .top2 { display: grid; grid-template-columns: minmax(330px, 0.85fr) 1.6fr; gap: 22px; align-items: start; margin-bottom: 26px; }
 .top2 > section { margin-bottom: 0; }
 .links-top { margin-bottom: 22px; }
-.top-apps { align-items: start; margin-bottom: 26px; }
-.top-apps section { margin-bottom: 0; }
 .dock { position: relative; border-radius: 18px; padding: 16px 14px 14px; border: 1px solid var(--line-2); overflow: hidden;
   background: linear-gradient(160deg, rgba(57,135,229,.16), rgba(144,133,233,.10) 45%, rgba(25,158,112,.08)), rgba(27,27,26,.75);
   box-shadow: 0 20px 50px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.06); }
@@ -307,11 +305,7 @@ td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow
   background: radial-gradient(circle at 35% 35%, #7a2a22, #3a110d); }
 .lamp.on { background: radial-gradient(circle at 35% 35%, #ffb3a1, #e1341f 55%, #8a150a); box-shadow: 0 0 10px #ff3b22; animation: lampb .5s steps(1) infinite; }
 @keyframes lampb { 50% { filter: brightness(.6); } }
-/* station row + lower row: plain instrument panels */
-.station { display: grid; grid-template-columns: 0.95fr 0.95fr 1fr 1.4fr; gap: 12px; margin-bottom: 22px; align-items: stretch; }
-.three { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 14px; margin-bottom: 30px; align-items: start; }
-@media (max-width: 1250px) { .station { grid-template-columns: 1fr 1fr; } .three { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 760px) { .station, .three { grid-template-columns: 1fr; } }
+/* plain instrument panels */
 .panel { background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: var(--r); padding: 11px 14px 12px; min-width: 0; }
 .ph { display: flex; align-items: center; gap: 8px; margin: 0 0 9px; font-size: 11px; text-transform: uppercase; letter-spacing: 1.3px; color: var(--text-2); }
 .ph .rule { flex: 1; height: 1px; background: var(--line); }
@@ -374,18 +368,9 @@ td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow
 .bl-btns .btn.lit { border-color: var(--good); color: #9fe89f; background: rgba(12,163,12,.12); }
 .bri { width: 100%; margin-top: 10px; accent-color: #f4a92a; }
 /* house temps */
-.stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.stack.quad { display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "bl lk" "ht ht"; align-content: start; }
-.stack.quad > :nth-child(1) { grid-area: bl; } .stack.quad > :nth-child(2) { grid-area: ht; } .stack.quad > :nth-child(3) { grid-area: lk; }
-.stack.quad > [hidden] + * , .stack.quad:has(> [hidden]) { grid-template-areas: "bl ht"; }
-.station.lite { grid-template-columns: 1fr 1fr 1fr; }
-.station.lite .stack.quad { display: flex; }
-.station.lite.duo { grid-template-columns: 1fr 1fr; }
-@media (max-width: 1250px) { .station.lite { grid-template-columns: 1fr 1fr; } }
 .zip-btn { cursor: pointer; background: none; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); font: inherit; padding: 0 6px; margin-left: 6px; }
 .zip-btn:hover { color: var(--text); }
 .zip-in { width: 62px; background: #0c0e10; border: 1px solid var(--line); border-radius: 5px; color: var(--text); font: inherit; padding: 0 5px; margin-left: 6px; }
-@media (max-width: 1250px) { .stack.quad { grid-template-columns: 1fr; grid-template-areas: "bl" "ht" "lk"; } }
 .ht { display: flex; align-items: baseline; gap: 8px; padding: 3px 0; font-size: 12.5px; }
 .ht .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
 .ht .tf { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -410,7 +395,26 @@ td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow
 #ups .big { font-size: 15px; }
 #ups .ol { margin-left: auto; color: var(--muted); font-size: 11.5px; }
 /* power */
-.pw-panel { margin: 0 0 22px; }
+.pw-panel { margin: 0; }
+/* the board: every box below Links on a 12-column grid, in the order and widths you set with Arrange */
+.board { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; align-items: stretch; margin-bottom: 30px; }
+.board > .box { grid-column: span var(--span, 6); position: relative; min-width: 0; margin: 0; }
+.board > .box[hidden] { display: none; }
+@media (max-width: 1000px) { .board > .box { grid-column: span 12; } }
+.clock .arr-btn { display: block; margin: 6px 0 0 auto; padding: 3px 10px; font-size: 11px; }
+.arranging > .box { outline: 2px dashed rgba(57,135,229,.55); outline-offset: 3px; border-radius: var(--r); cursor: grab; min-height: 70px; }
+.arranging > .box > :not(.bx) { pointer-events: none; user-select: none; }
+.arranging > .box.lifted { opacity: .35; }
+.bx { display: none; position: absolute; top: 6px; right: 6px; z-index: 20; align-items: center; gap: 4px; padding: 4px 6px; border-radius: 8px;
+  background: #0d2240; border: 1px solid #3987e5; box-shadow: 0 4px 14px rgba(0,0,0,.6); font: 600 11px var(--mono); color: #cfe3ff; cursor: default; }
+.arranging .bx { display: flex; }
+.bx b { min-width: 34px; text-align: center; }
+.bx button { width: 22px; height: 22px; padding: 0; border-radius: 5px; border: 1px solid #3987e5; background: #13305a; color: #fff; cursor: pointer; font: 700 13px/1 var(--mono); }
+.bx button:hover { background: #3987e5; }
+.bx .grip { cursor: grab; font-size: 14px; color: #8fb8ee; padding: 0 2px; }
+.arr-bar { display: none; position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 50; gap: 10px; align-items: center;
+  padding: 10px 14px; border-radius: 12px; background: #0d2240; border: 1px solid #3987e5; box-shadow: 0 10px 30px rgba(0,0,0,.6); font-size: 12.5px; color: #cfe3ff; }
+body.arranging-on .arr-bar { display: flex; }
 /* big rooms on the left; small rooms stack in balanced columns beside them so the panel stays short */
 .pw-rooms { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
 .pw-big { flex: 2 1 500px; min-width: 0; display: grid; gap: 10px; }
@@ -516,7 +520,7 @@ dialog#logdlg::backdrop { background: rgba(0,0,0,.6); }
       <div><h1>homebase</h1><small id="host">…</small></div>
     </div>
     <form class="search" id="search"><input id="q" placeholder="Search the web or type a URL" autocomplete="off"><kbd>/</kbd><button class="btn primary">Go</button></form>
-    <div class="clock"><b id="time">--:--</b><span id="date"></span></div>
+    <div class="clock"><b id="time">--:--</b><span id="date"></span><button class="btn arr-btn" id="arrange" title="Move and resize the boxes below Links">Arrange</button></div>
   </header>
 
   <section class="eas" id="eas" data-l="0">
@@ -543,74 +547,59 @@ dialog#logdlg::backdrop { background: rgba(0,0,0,.6); }
     </div>
   </section>
 
-  <div class="station">
-    <div class="panel" id="wx"><div class="ph">Weather<span class="rule"></span><span class="meta" id="wx-meta"></span></div><div id="wx-body" class="mut">loading…</div></div>
-    <div class="panel" id="hl-panel"><div class="ph">PC health<span class="rule"></span><span class="meta" id="hl-meta"></span></div><div id="hl-body" class="mut">loading…</div></div>
-    <div class="panel"><div class="ph">Network<span class="rule"></span><a class="meta" href="http://127.0.0.1:8520">Perf-Deck ↗</a></div><div id="net-body" class="mut">loading…</div></div>
-    <div class="stack quad">
-      <div class="panel" id="bl-panel"><div class="ph">TV backlight<span class="rule"></span><a class="meta" id="bl-link" href="#">WLED ↗</a></div><div id="bl-body" class="mut">loading…</div></div>
-      <div class="panel" id="ht-panel"><div class="ph">House temps<span class="rule"></span><span class="meta" id="ht-meta"></span></div><div id="ht-body" class="mut">loading…</div></div>
-      <div class="panel" id="lk-panel" hidden><div class="ph">Locks<span class="rule"></span><span class="meta" id="lk-meta"></span></div><div id="lk-body" class="mut">loading…</div></div>
+  <!-- every box here can be moved and resized: Arrange in the header. Order and widths are kept in layout.json -->
+  <div class="board" id="board">
+    <div class="box panel" id="wx" data-box="weather" data-span="6"><div class="ph">Weather<span class="rule"></span><span class="meta" id="wx-meta"></span></div><div id="wx-body" class="mut">loading…</div></div>
+    <div class="box panel" id="hl-panel" data-box="health" data-span="6"><div class="ph">PC health<span class="rule"></span><span class="meta" id="hl-meta"></span></div><div id="hl-body" class="mut">loading…</div></div>
+    <div class="box panel" data-box="network" data-span="6"><div class="ph">Network<span class="rule"></span><a class="meta" href="http://127.0.0.1:8520">Perf-Deck ↗</a></div><div id="net-body" class="mut">loading…</div></div>
+    <div class="box panel" id="bl-panel" data-box="backlight" data-span="3"><div class="ph">TV backlight<span class="rule"></span><a class="meta" id="bl-link" href="#">WLED ↗</a></div><div id="bl-body" class="mut">loading…</div></div>
+    <div class="box panel" id="ht-panel" data-box="temps" data-span="3"><div class="ph">House temps<span class="rule"></span><span class="meta" id="ht-meta"></span></div><div id="ht-body" class="mut">loading…</div></div>
+    <div class="box panel" id="lk-panel" hidden data-box="locks" data-span="6"><div class="ph">Locks<span class="rule"></span><span class="meta" id="lk-meta"></span></div><div id="lk-body" class="mut">loading…</div></div>
+    <div class="box panel pw-panel" id="pw-panel" data-box="power" data-span="12"><div class="ph">Power<span class="rule"></span><span class="meta" id="pw-meta"></span></div><div id="ups" hidden></div><div id="pw-body" class="mut">finding Shellys…</div></div>
+    <div class="box summary" data-box="summary" data-span="12">
+      <div class="tile"><div class="n" id="s-apps">–</div><div class="l">Apps up</div></div>
+      <div class="tile"><div class="n" id="s-svc">–</div><div class="l">Services running</div></div>
+      <div class="tile"><div class="n" id="s-repos">–</div><div class="l">Repos</div></div>
+      <div class="tile"><div class="n" id="s-dirty">–</div><div class="l">Repos with changes</div></div>
     </div>
-  </div>
-
-  <div class="panel pw-panel" id="pw-panel"><div class="ph">Power<span class="rule"></span><span class="meta" id="pw-meta"></span></div><div id="ups" hidden></div><div id="pw-body" class="mut">finding Shellys…</div></div>
-
-  <div class="summary">
-    <div class="tile"><div class="n" id="s-apps">–</div><div class="l">Apps up</div></div>
-    <div class="tile"><div class="n" id="s-svc">–</div><div class="l">Services running</div></div>
-    <div class="tile"><div class="n" id="s-repos">–</div><div class="l">Repos</div></div>
-    <div class="tile"><div class="n" id="s-dirty">–</div><div class="l">Repos with changes</div></div>
-  </div>
-
-  <div class="two top-apps">
-    <div>
-      <section>
-        <div class="sh"><h2>Apps</h2><div class="rule"></div><span class="meta" id="apps-meta"></span></div>
-        <div class="apps" id="apps"></div>
-      </section>
-      <section style="margin-top:20px">
-        <div class="sh"><h2>Other web pages on this PC</h2><div class="rule"></div></div>
-        <div id="pages"></div>
-      </section>
-    </div>
-    <div>
-      <section>
-        <div class="sh"><h2>Wire</h2><div class="rule"></div><span class="meta" id="news-meta"></span></div>
-        <div class="tty">
-          <div class="paper" id="paper"><div class="roll" id="news"></div></div>
-          <div class="machine">
-            <div class="platen"></div>
-            <div class="deck">
-              <div class="plate">WIRE SVC<small>MODEL 28 · TELETYPE</small></div>
-              <div class="ntabs" id="ntabs"></div>
-              <div class="lamp" id="lamp" title="Printing"></div>
-            </div>
+    <section class="box" data-box="apps" data-span="6">
+      <div class="sh"><h2>Apps</h2><div class="rule"></div><span class="meta" id="apps-meta"></span></div>
+      <div class="apps" id="apps"></div>
+    </section>
+    <section class="box" data-box="pages" data-span="6">
+      <div class="sh"><h2>Other web pages on this PC</h2><div class="rule"></div></div>
+      <div id="pages"></div>
+    </section>
+    <section class="box" data-box="wire" data-span="12">
+      <div class="sh"><h2>Wire</h2><div class="rule"></div><span class="meta" id="news-meta"></span></div>
+      <div class="tty">
+        <div class="paper" id="paper"><div class="roll" id="news"></div></div>
+        <div class="machine">
+          <div class="platen"></div>
+          <div class="deck">
+            <div class="plate">WIRE SVC<small>MODEL 28 · TELETYPE</small></div>
+            <div class="ntabs" id="ntabs"></div>
+            <div class="lamp" id="lamp" title="Printing"></div>
           </div>
         </div>
-      </section>
-    </div>
-  </div>
-
-  <div class="three">
-    <div class="panel"><div class="ph">Updates &amp; held packages<span class="rule"></span><span class="meta" id="up-meta"></span></div><div id="up-body" class="mut">checking…</div></div>
-    <div class="panel"><div class="ph">Star Citizen<span class="rule"></span><a class="meta" id="sc-status-link" href="https://status.robertsspaceindustries.com/">status ↗</a></div><div id="sc-body" class="mut">loading…</div></div>
-    <div class="panel"><div class="ph">Packages<span class="rule"></span><span class="meta" id="pk-meta"></span></div>
+      </div>
+    </section>
+    <div class="box panel" data-box="updates" data-span="4"><div class="ph">Updates &amp; held packages<span class="rule"></span><span class="meta" id="up-meta"></span></div><div id="up-body" class="mut">checking…</div></div>
+    <div class="box panel" data-box="starcitizen" data-span="4"><div class="ph">Star Citizen<span class="rule"></span><a class="meta" id="sc-status-link" href="https://status.robertsspaceindustries.com/">status ↗</a></div><div id="sc-body" class="mut">loading…</div></div>
+    <div class="box panel" data-box="packages" data-span="4"><div class="ph">Packages<span class="rule"></span><span class="meta" id="pk-meta"></span></div>
       <form class="pk-add" id="pk-add"><input class="num" name="number" placeholder="Tracking number" required autocomplete="off"><input class="lbl" name="label" placeholder="What is it?" autocomplete="off"><button class="btn primary">Add</button></form>
       <div id="pk-list"></div></div>
-  </div>
-
-  <div class="two">
-    <section>
+    <section class="box" data-box="services" data-span="6">
       <div class="sh"><h2>Services</h2><div class="rule"></div><span class="meta" id="svc-meta"></span></div>
       <div id="services"></div>
     </section>
-    <section>
+    <section class="box" data-box="repos" data-span="6">
       <div class="sh"><h2>Repos</h2><div class="rule"></div><button class="btn" id="allrepos">Show all</button> <button class="btn" id="rescan">Rescan</button></div>
       <div id="repos"></div>
     </section>
   </div>
 </div>
+<div class="arr-bar" id="arr-bar">Drag boxes to move them · − / + to change width<button class="btn" id="arr-reset">Reset</button><button class="btn primary" id="arr-done">Done</button></div>
 <div id="toast"></div>
 <dialog id="logdlg"><div class="lh"><b id="log-title">Log</b><button class="btn" id="log-refresh">Refresh</button><button class="btn" id="log-close">Close</button></div><pre id="log-text"></pre></dialog>
 
@@ -1385,8 +1374,57 @@ const HB = window.HB || {hide: [], zipEdit: false};
 const shown = p => !HB.hide.includes(p);
 // panels hidden on this install (settings.hide_panels; a Windows install hides the house-hardware ones)
 for (const [p, id] of [['health', '#hl-panel'], ['backlight', '#bl-panel'], ['locks', '#lk-panel'], ['power', '#pw-panel'], ['temps', '#ht-panel']]) if (!shown(p)) $(id)?.remove();
-if (!$('.stack.quad > .panel')) { $('.stack.quad').remove(); $('.station').classList.add('duo'); }
-if (!shown('health') || !shown('backlight') && !shown('locks')) $('.station').classList.add('lite');
+
+// arrange: drag the boxes below Links into any order and give each a width (3 to 12 of 12 columns)
+const board = $('#board'), SPANS = [3, 4, 5, 6, 7, 8, 9, 12];
+const boxes = () => [...board.children].filter(b => b.dataset.box);
+const DEFAULT = boxes().map(b => [b.dataset.box, +b.dataset.span]);
+function applyLayout(lay) {
+  const els = Object.fromEntries(boxes().map(b => [b.dataset.box, b]));
+  const order = (lay.order || []).filter(k => els[k]);
+  for (const [k] of DEFAULT) if (els[k] && !order.includes(k)) {   // a box added since you arranged goes after its usual neighbour
+    const before = DEFAULT.map(d => d[0]).slice(0, DEFAULT.findIndex(d => d[0] === k)).reverse().find(p => order.includes(p));
+    order.splice(before ? order.indexOf(before) + 1 : 0, 0, k);
+  }
+  order.forEach(k => board.append(els[k]));
+  for (const [k, span] of DEFAULT) if (els[k]) setSpan(els[k], SPANS.includes(lay.spans?.[k]) ? lay.spans[k] : span);
+}
+function setSpan(b, n) { b.dataset.span = n; b.style.setProperty('--span', n); const w = b.querySelector('.bx b'); if (w) w.textContent = `${n}/12`; }
+const layoutNow = () => ({order: boxes().map(b => b.dataset.box), spans: Object.fromEntries(boxes().map(b => [b.dataset.box, +b.dataset.span]))});
+const saveLayout = () => post('/api/layout', layoutNow()).catch(e => toast('Layout not saved: ' + e.message));
+boxes().forEach(b => b.insertAdjacentHTML('beforeend',
+  '<div class="bx"><span class="grip" title="Drag to move">⠿</span><button data-w="-1" title="Narrower">−</button><b></b><button data-w="1" title="Wider">+</button></div>'));
+applyLayout(HB.layout || {});
+function arrange(on) {
+  board.classList.toggle('arranging', on); document.body.classList.toggle('arranging-on', on);
+  $('#arrange').textContent = on ? 'Arranging…' : 'Arrange';
+  boxes().forEach(b => b.draggable = on);
+}
+$('#arrange').onclick = () => arrange(!board.classList.contains('arranging'));
+$('#arr-done').onclick = () => { arrange(false); saveLayout(); toast('Layout saved'); };
+$('#arr-reset').onclick = () => { applyLayout({order: DEFAULT.map(d => d[0])}); saveLayout(); toast('Back to the standard layout'); };
+board.addEventListener('click', e => {
+  const w = e.target.closest('.bx [data-w]'); if (!w) return;
+  const b = w.closest('.box'), i = SPANS.indexOf(+b.dataset.span) + +w.dataset.w;
+  if (i >= 0 && i < SPANS.length) { setSpan(b, SPANS[i]); saveLayout(); }
+});
+let lifted = null;
+board.addEventListener('dragstart', e => {
+  if (!board.classList.contains('arranging')) return;
+  lifted = e.target.closest('.box'); if (!lifted) return;
+  e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', lifted.dataset.box);
+  requestAnimationFrame(() => lifted?.classList.add('lifted'));
+});
+board.addEventListener('dragover', e => {
+  if (!lifted) return; e.preventDefault();
+  const over = e.target.closest('.box'); if (!over || over === lifted) return;
+  const r = over.getBoundingClientRect();
+  // the left half of a box drops before it, the right half after (whole rows: top half / bottom half)
+  const after = +over.dataset.span >= 12 ? e.clientY > r.top + r.height / 2 : e.clientX > r.left + r.width / 2;
+  if (after ? over.nextElementSibling !== lifted : over.previousElementSibling !== lifted) over[after ? 'after' : 'before'](lifted);
+});
+board.addEventListener('drop', e => e.preventDefault());
+board.addEventListener('dragend', () => { if (!lifted) return; lifted.classList.remove('lifted'); lifted = null; saveLayout(); });
 function every(fn, ms, on = true) { if (on) { fn(); setInterval(fn, ms); } }
 every(loadWeather, 600000); every(loadHealth, 5000, shown('health')); every(loadNet, 30000);
 every(loadBacklight, 15000, shown('backlight')); every(loadTemps, 30000, shown('temps')); every(loadLocks, 30000, shown('locks'));

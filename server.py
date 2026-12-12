@@ -108,6 +108,16 @@ def load(name):
     return data
 
 
+def clean_layout(data):
+    """The board's box order and widths, as the page sends them from Arrange."""
+    if not isinstance(data, dict):
+        raise ValueError("expected an object")
+    ok = lambda k: isinstance(k, str) and re.fullmatch(r"[a-z][a-z0-9-]{0,29}", k)
+    order = [k for k in data.get("order", []) if ok(k)][:60]
+    spans = {k: int(v) for k, v in (data.get("spans") or {}).items() if ok(k) and isinstance(v, int) and 1 <= v <= 12}
+    return {"order": order, "spans": spans}
+
+
 def browsed():
     """Frequent and recent sites from this PC's browsers, minus your own links and apps."""
     mine = [l["url"] for l in load("links.json")] + [a["url"] for a in load("apps.json") if a.get("url")]
@@ -623,7 +633,7 @@ WIN_HIDE = ["backlight", "locks", "power", "temps"]
 def page():
     s = load("settings.json")
     opts = {"hide": s.get("hide_panels", WIN_HIDE if WINDOWS else []),
-            "zipEdit": bool(s.get("zip_edit", WINDOWS))}
+            "zipEdit": bool(s.get("zip_edit", WINDOWS)), "layout": load("layout.json")}
     html = (HERE / "index.html").read_text(encoding="utf-8")
     return html.replace("<script>", f"<script>window.HB = {json.dumps(opts)};</script>\n<script>", 1).encode()
 
@@ -789,6 +799,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/history/hide":
                 hide_site(str(data.get("url", "")), bool(data.get("whole")))
                 return self.send(200, browsed())
+            if path == "/api/layout":
+                save("layout.json", clean_layout(data))
+                return self.send(200, {"ok": True})
             if path == "/api/start":
                 app = next(a for a in load("apps.json") if a["id"] == data.get("id") and a.get("start"))
                 start_app(app)
