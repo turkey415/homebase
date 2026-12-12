@@ -1092,8 +1092,9 @@ function shipBtn(c) {
   if (!c) return '';
   return `<button class="shipbtn" data-hangar title="Change the ship trade runs are worked out for">${esc(c.name || 'Ship')} · ${c.scu || '?'} SCU${c.default ? ' <span class="def">default</span>' : ''} ▾</button>`;
 }
-// the ship in use: by id once picked; the out-of-the-box default ("C2 Hercules", 696) by name and hold
-const isCur = s => shipCur.id ? s.id === shipCur.id : s.scu === shipCur.scu && s.name.startsWith(shipCur.name || '\0');
+// the ship in use: by id once picked; the out-of-the-box default ("C2 Hercules", 696) by name and hold,
+// and so does a ship typed into settings.json by hand ("Drake Ironclad")
+const isCur = s => shipCur.id ? s.id === shipCur.id : s.scu === shipCur.scu && (s.full === shipCur.name || s.name.startsWith(shipCur.name || '\0'));
 const shipMakerOf = c => shipList?.find(s => c.id ? s.id === c.id : isCur(s))?.maker || (/(C2|M2|A2) Hercules/.test(c.name || '') ? 'Crusader' : '');
 // the quick-switch row shows a few pins (the ship in use always among them); the rest are a click away in the Hangar
 const PIN_SHOW = 5, PIN_MAX = 12;
@@ -1107,6 +1108,7 @@ function shipBar() {
 async function loadShips(force) {
   if (shipList && !force && Date.now() - shipAt < 300000) return;
   const d = await (await fetch('/api/ships')).json();
+  if (!d.ships) throw new Error(d.error || 'no ship list from UEX');
   shipList = (d.ships || []).map(s => ({...s, best: d.best?.[s.scu] || d.best?.[String(s.scu)] || null}));
   shipMine = (d.hangar || []).map(Number); shipCur = d.current || shipCur; shipAt = Date.now();
 }
