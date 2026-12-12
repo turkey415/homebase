@@ -121,7 +121,8 @@ def _loops(rows, terms, comms, scu, now):
             out, back = back, out
         seen.add(frozenset((a, b)))
         loops.append({"profit": out["profit"] + (back["profit"] if back else 0), "out": out, "back": back,
-                      "invest": max(out["invest"], back["invest"] if back else 0), "system": out["system"],
+                      # cash to start: the first load, plus whatever selling it doesn't cover of the second
+                      "invest": max(out["invest"], back["invest"] - out["profit"] if back else 0), "system": out["system"],
                       "age_h": max(out["age_h"], back["age_h"] if back else 0)})
     loops.sort(key=lambda l: -l["profit"])
     return loops
@@ -143,6 +144,7 @@ def _uex_raw(systems):
                     planets.setdefault(p["star_system_name"], []).append((n, p["name"], p.get("name_origin") or p["name"]))
         except (OSError, ValueError):
             pass
+        forget("loops:"); forget("shipbest:")   # worked out from the last download
         return {"terms": terms, "comms": comms, "rows": rows, "t": time.time(),
                 "planets": {k: [{"name": n, "origin": o} for _, n, o in sorted(v)] for k, v in planets.items()}}
     return cached("uexraw", 1800, fetch)
@@ -239,10 +241,13 @@ def ships():
 def ship_best(cfg):
     """{scu: {profit, invest, system}}: the best run each hold size can do right now, for the picker's cards."""
     raw = _uex_raw(tuple(cfg.get("systems", ["Stanton", "Pyro", "Nyx"])))
+    holds = sorted({s["scu"] for s in ships().get("ships", [])})
+    if "error" in raw or not holds:   # UEX is down: try again next time instead of keeping an empty answer
+        return {"best": {}}
 
     def work():
         best = {}
-        for scu in sorted({s["scu"] for s in ships().get("ships", [])}):
+        for scu in holds:
             top = None
             for sysname, v in trade_loops(cfg, scu).get("by_system", {}).items():
                 l = v["loops"][0]

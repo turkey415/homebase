@@ -1139,8 +1139,9 @@ function shipBtn(c) {
   if (!c) return '';
   return `<button class="shipbtn" data-hangar title="Change the ship trade runs are worked out for">${esc(c.name || 'Ship')} · ${c.scu || '?'} SCU${c.default ? ' <span class="def">default</span>' : ''} ▾</button>`;
 }
-// the ship in use: by id once picked; the out-of-the-box default ("C2 Hercules", 696) by name and hold
-const isCur = s => shipCur.id ? s.id === shipCur.id : s.scu === shipCur.scu && s.name.startsWith(shipCur.name || ' ');
+// the ship in use: by id once picked; the out-of-the-box default ("C2 Hercules", 696) by name and hold,
+// and so does a ship typed into settings.json by hand ("Drake Ironclad")
+const isCur = s => shipCur.id ? s.id === shipCur.id : s.scu === shipCur.scu && (s.full === shipCur.name || s.name.startsWith(shipCur.name || '\0'));
 const shipMakerOf = c => shipList?.find(s => c.id ? s.id === c.id : isCur(s))?.maker || (/(C2|M2|A2) Hercules/.test(c.name || '') ? 'Crusader' : '');
 // the quick-switch row shows a few pins (the ship in use always among them); the rest are a click away in the Hangar
 const PIN_SHOW = 5, PIN_MAX = 12;
@@ -1154,6 +1155,7 @@ function shipBar() {
 async function loadShips(force) {
   if (shipList && !force && Date.now() - shipAt < 300000) return;
   const d = await (await fetch('/api/ships')).json();
+  if (!d.ships) throw new Error(d.error || 'no ship list from UEX');
   shipList = (d.ships || []).map(s => ({...s, best: d.best?.[s.scu] || d.best?.[String(s.scu)] || null}));
   shipMine = (d.hangar || []).map(Number); shipOwned = (d.owned || []).map(Number); shipOwnedAt = d.owned_at || '';
   shipCur = d.current || shipCur; shipAt = Date.now();
@@ -1449,18 +1451,23 @@ function runMap(sys, l, planets) {
     const k = Math.min(70, d * .28) * bend; return `M${p[0]},${p[1]} Q${mx - dy / d * k},${my + dx / d * k} ${q[0]},${q[1]}`; };
   // stop the curves short of the stop markers so the arrowheads show
   const trim = (p, q, by) => { const dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy) || 1; return [q[0] - dx / d * by, q[1] - dy / d * by]; };
+  const PAD = 80;   // room either side for station names
   const lab = (pt, txt, sub, other) => {
     // push the label away from the star and from the other stop
     let dx = pt.xy[0] - cx, dy = pt.xy[1] - cy;
     if (other) { dx += (pt.xy[0] - other.xy[0]) * 1.5; dy += (pt.xy[1] - other.xy[1]) * 1.5; }
-    const d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, x = pt.xy[0] + ux * 20, y = pt.xy[1] + uy * 20 + (uy < -.4 ? -10 : uy > .4 ? 10 : 4);
+    const d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d; let x = pt.xy[0] + ux * 20, y = pt.xy[1] + uy * 20 + (uy < -.4 ? -10 : uy > .4 ? 10 : 4);
     const anchor = ux > .35 ? 'start' : ux < -.35 ? 'end' : 'middle';
+    txt = txt.replace(` (${sys})`, '');   // Terra Gateway (Stanton) on the Stanton map
     const short = txt.length > 22 ? txt.slice(0, 21).trimEnd() + '…' : txt;   // full name on hover and in the directions
+    // a long name near the edge slides back onto the map, and off its marker
+    const w = short.length * 9.8, left = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2;
+    const fix = Math.max(-PAD + 4 - left, 0) || Math.min(W + PAD - 4 - left - w, 0);
+    if (fix) { x += fix; if (Math.abs(uy) <= .4) y += 24; }
     return `<text x="${x}" y="${y}" text-anchor="${anchor}" class="sl"><title>${esc(txt)}</title>${esc(short)}</text>` + (sub ? `<text x="${x}" y="${y + 17}" text-anchor="${anchor}" class="ss">${esc(sub)}</text>` : ''); };
   const where = at => { const h = hostOf(at, planets); return [at.moon, h.name, h.lagrange ? 'L' + h.lagrange : ''].filter(Boolean).join(' · '); };
-  const PAD = 60;   // room either side for station names
   const named = new Set([A.host?.name, B.host?.name].filter(Boolean));   // a stop's label already names its planet
-  return `<svg viewBox="${-PAD} 0 ${W + 2 * PAD} ${H}" role="img" aria-label="Map of the run in ${esc(sys)}">
+  return `<svg viewBox="${-PAD} -30 ${W + 2 * PAD} ${H + 60}" role="img" aria-label="Map of the run in ${esc(sys)}">
     <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--c)"/></marker>
       <radialGradient id="sun"><stop offset="0" stop-color="#fff6d8"/><stop offset=".35" stop-color="#ffc861"/><stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/></radialGradient></defs>
     <style>.sl{font:600 16px var(--sans);fill:var(--text)} .ss{font:13px var(--sans);fill:var(--muted)} .pn{font:13px var(--sans);fill:var(--muted)} .num{font:700 13px var(--mono);fill:#111}</style>
@@ -1487,7 +1494,7 @@ function runView(sys, i) {
     <div class="top"><button class="back" id="run-back">← Back</button><div class="ttl">${esc(sys)} trade run<span>${esc(l.out.from)} → ${esc(l.out.to)} → ${esc(l.out.from)}</span></div></div>
     <div class="hero">
       <div class="stat profit"><div class="k">Profit per loop</div><div class="v">${l.profit >= runMin ? '🔥 ' : ''}+${aU(l.profit)}<small>aUEC</small></div><div class="s">${aUfull(l.profit)} aUEC</div></div>
-      <div class="stat cost"><div class="k">Up front cost</div><div class="v">${aU(l.invest)}<small>aUEC</small></div><div class="s">cash to buy the first load</div></div>
+      <div class="stat cost"><div class="k">Up front cost</div><div class="v">${aU(l.invest)}<small>aUEC</small></div><div class="s">cash you need to start</div></div>
       <div class="stat"><div class="k">Return on cash</div><div class="v">${roi.toFixed(0)}%</div><div class="s">profit ÷ up front cost</div></div>
       <div class="stat"><div class="k">Ship</div><div class="v" style="font-size:18px">${esc(runShip)}</div><div class="s">${loopsDataScu} SCU hold${shipCur.default ? ' (default)' : ''} · <a href="#" data-hangar style="color:var(--accent)">change ship</a></div></div>
     </div>
@@ -1555,7 +1562,7 @@ async function loadTicker() {
   loopsHtml = Object.fromEntries(Object.entries(bys).map(([sys, v]) => [sys, `<div class="lcol sysc ${esc(sys)}"><h4>${esc(sys)} <span>${v.window_h > 24 ? 'prices up to ' + Math.round(v.window_h / 24) + ' days old' : 'prices from the last 24 h'} · UEX</span></h4><div class="lgrid">` +
     v.loops.map((l, i) => `<div class="loop${l.profit >= min ? ' hotl' : ''}" data-run="${esc(sys)}|${i}" title="Open the full route"><div class="hd">
         <div><span class="k">Profit per loop</span><div class="p">${l.profit >= min ? '🔥 ' : ''}+${aU(l.profit)}<span class="unit">aUEC</span></div></div>
-        <div class="need" title="Cash you need to buy the first load"><span class="k">Up front cost</span><b>${aU(l.invest)}</b><span class="unit">aUEC</span></div></div>
+        <div class="need" title="Cash you need to start: selling the first load pays for the second"><span class="k">Up front cost</span><b>${aU(l.invest)}</b><span class="unit">aUEC</span></div></div>
       <div class="route"><span>${esc(l.out.from)}</span><span class="ar">→</span><span>${esc(l.out.to)}</span><span class="ar">→</span><span>${esc(l.out.from)}</span></div>
       ${stops(l)}
       <div class="m"><span class="${l.age_h > 48 ? 'old' : ''}">prices ${l.age_h < 48 ? Math.round(l.age_h) + 'h' : Math.round(l.age_h / 24) + 'd'} old</span>${l.age_h > 24 ? `<span class="stale" title="Priced from player reports ${l.age_h < 48 ? Math.round(l.age_h) + ' hours' : Math.round(l.age_h / 24) + ' days'} old: prices may have moved since">older prices</span>` : ''}<span class="go">Route ›</span></div></div>`).join('') + `</div></div>`]));

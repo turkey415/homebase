@@ -124,7 +124,8 @@ PIN_MAX = 12   # pinned ships; the page says the same
 
 def ship_now(t):
     """The ship the trade runs are sized for, and whether it's still the out-of-the-box one."""
-    return {"id": t.get("ship_id"), "name": t.get("ship", ""), "scu": t.get("ship_scu"), "default": not t.get("ship_id")}
+    return {"id": t.get("ship_id"), "name": t.get("ship", ""), "scu": t.get("ship_scu"),
+            "default": not t.get("ship_id") and (t.get("ship"), t.get("ship_scu")) == ("C2 Hercules", 696)}
 
 
 def set_ship(sid, own=None):
