@@ -209,24 +209,23 @@ td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow
 @keyframes sglow { 50% { box-shadow: 0 0 16px color-mix(in srgb, var(--c) 60%, transparent); } }
 .schip:hover { border-color: var(--c); }
 .ticker .tm { color: var(--muted); font-size: 11px; }
-/* trade loops: slide open under the ticker, the three systems dropping in one after another */
-.loops { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); max-height: 0; opacity: 0; overflow: hidden;
-  margin: -6px 0 0; transition: max-height .5s cubic-bezier(.2,.8,.2,1), opacity .3s ease, margin .5s cubic-bezier(.2,.8,.2,1); }
-.loops.on { opacity: 1; margin-bottom: 16px; padding-bottom: 4px; }
-.loops .lcol { opacity: 0; transform: translateY(-14px); transition: opacity .35s ease, transform .5s cubic-bezier(.2,.8,.2,1); }
-.loops.on .lcol { opacity: 1; transform: none; }
-.loops.on .lcol:nth-child(2) { transition-delay: .07s; } .loops.on .lcol:nth-child(3) { transition-delay: .14s; }
-@media (prefers-reduced-motion: reduce) { .loops, .loops .lcol { transition: none; } }
-@media (max-width: 1100px) { .loops { grid-template-columns: 1fr; } }
+/* trade loops: slide open under the ticker, the three systems dropping in one after another (one system at a time; animated in showLoops) */
+.loops { display: none; margin: -6px 0 16px; padding-bottom: 4px; }
+.loops.on { display: block; }
+.lgrid { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+.schip.sel { border-color: var(--c); background: color-mix(in srgb, var(--c) 22%, transparent); box-shadow: 0 0 0 1px var(--c), 0 0 12px color-mix(in srgb, var(--c) 45%, transparent); }
+@media (max-width: 1100px) { .lgrid { grid-template-columns: 1fr; } }
 .lcol h4 { margin: 0 0 6px 2px; font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--c); display: flex; gap: 8px; align-items: center; }
 .lcol h4 span { color: var(--muted); letter-spacing: 0; text-transform: none; font-weight: 400; }
-.lcol .loop + .loop { margin-top: 8px; }
 .loop { position: relative; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 10%, transparent), var(--panel)); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
   border-radius: var(--r); padding: 10px 14px 10px 16px; font-size: 12.5px; overflow: hidden; }
 .loop::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--c); }
 .loop.hotl { box-shadow: 0 0 18px color-mix(in srgb, var(--c) 30%, transparent); }
 .loop .p { font-size: 17px; font-weight: 600; color: color-mix(in srgb, var(--c) 50%, white); }
 .loop .old { color: var(--warn); }
+/* a run priced from reports older than a day: still listed, but flagged as possibly out of date */
+.loop .stale { position: absolute; top: 9px; right: 10px; padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 600; letter-spacing: .3px;
+  color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); }
 .loop .leg { color: var(--text-2); margin-top: 4px; }
 .loop .leg b { color: var(--text); }
 .loop .m { color: var(--muted); font-size: 11px; margin-top: 5px; }
@@ -824,20 +823,51 @@ $('#links').addEventListener('drop', e => {
 // ticker: coin prices + a trade loop alert only when one is worth flying
 const ago = t => { const s = Date.now() / 1000 - t; return s < 90 ? 'just now' : s < 5400 ? Math.round(s / 60) + ' min ago' : s < 129600 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' d ago'; };
 const aU = n => n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : Math.round(n);
-// open: grow to the panel's real height, then let it size itself (prices refresh every minute);
-// close: pin the current height first so there is something to shrink from
-function toggleLoops() {
-  const el = $('#loops'), open = !el.classList.contains('on');
-  if (open) {
-    el.classList.add('on'); el.style.maxHeight = el.scrollHeight + 'px';
-    el.addEventListener('transitionend', function done(e) {
-      if (e.target !== el || e.propertyName !== 'max-height') return;
-      el.removeEventListener('transitionend', done); if (el.classList.contains('on')) el.style.maxHeight = 'none';
-    });
+// The page takes its new layout once, then the panel and everything under it slide from where they were
+// to where they now are. Only transform, clip-path and opacity animate, so the browser never has to
+// lay the page out again mid-slide (animating the height did, every frame, which felt laggy).
+const LOOPS_MS = 500, LOOPS_EASE = 'cubic-bezier(.2,.8,.2,1)';
+let loopsAnims = [], loopsEnd = null, loopsSys = null, loopsHtml = {};
+function drawLoops() {
+  const el = $('#loops');
+  el.innerHTML = loopsSys ? loopsHtml[loopsSys] : ''; el.classList.toggle('on', !!loopsSys);
+  document.querySelectorAll('[data-loops]').forEach(c => c.classList.toggle('sel', c.dataset.loops === loopsSys));
+}
+// a chip opens its own system; the same chip again shuts it, another chip swaps to that system
+function showLoops(sys) {
+  loopsEnd?.();   // clicked mid-slide: land the last one first
+  const el = $('#loops'), was = loopsSys, next = sys === was ? null : sys;
+  const below = []; for (let n = el.nextElementSibling; n; n = n.nextElementSibling) below.push(n);
+  const css = getComputedStyle(el), outer = () => el.offsetHeight + parseFloat(css.marginTop) + parseFloat(css.marginBottom);
+  const before = was ? outer() : 0;
+  if (next) { loopsSys = next; drawLoops(); }
+  else document.querySelectorAll('[data-loops]').forEach(c => c.classList.remove('sel'));
+  const after = next ? outer() : 0, shift = after - before;   // + the page below moves down, - it moves up
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { if (!next) { loopsSys = null; drawLoops(); } return; }
+  const o = {duration: LOOPS_MS, easing: LOOPS_EASE, fill: 'forwards'}, anims = [];
+  const from = `translateY(${-shift}px)`;
+  if (!next) {   // shut: the panel slides up under the ticker, the page follows, then the panel goes
+    const up = `translateY(${-before}px)`;
+    anims.push(el.animate([{transform: 'none', clipPath: 'inset(0 0 0 0)'}, {transform: up, clipPath: `inset(${before}px 0 0 0)`}], o));
+    anims.push(el.animate([{opacity: 1}, {opacity: 0}], {duration: 300, easing: 'ease', fill: 'forwards'}));
+    for (const n of below) anims.push(n.animate([{transform: 'none'}, {transform: up}], o));
   } else {
-    el.style.maxHeight = el.scrollHeight + 'px'; el.offsetHeight;   // reflow, so the shrink animates
-    el.classList.remove('on'); el.style.maxHeight = '0px';
+    if (!was) {   // open: revealed from under the ticker
+      anims.push(el.animate([{transform: from, clipPath: `inset(${shift}px 0 0 0)`}, {transform: 'none', clipPath: 'inset(0 0 0 0)'}], o));
+      anims.push(el.animate([{opacity: 0}, {opacity: 1}], {duration: 300, easing: 'ease', fill: 'forwards'}));
+    }
+    else if (shift > 0) anims.push(el.animate([{clipPath: `inset(0 0 ${shift}px 0)`}, {clipPath: 'inset(0 0 0 0)'}], o));   // swap to a taller one: its new bottom is uncovered as the page moves
+    if (shift) for (const n of below) anims.push(n.animate([{transform: from}, {transform: 'none'}], o));
+    [...el.querySelectorAll('.lcol h4, .loop')].forEach((c, i) => anims.push(c.animate([{opacity: 0, transform: 'translateY(-14px)'}, {opacity: 1, transform: 'none'}],
+      {duration: LOOPS_MS, easing: LOOPS_EASE, delay: i * 60, fill: 'backwards'})));
   }
+  loopsAnims = anims;
+  loopsEnd = () => {
+    loopsEnd = null; loopsAnims = [];
+    if (!next) { loopsSys = null; drawLoops(); }   // the page snaps to its shut layout exactly where the slide left it
+    anims.forEach(a => a.cancel());
+  };
+  Promise.all(anims.map(a => a.finished)).then(() => { if (loopsAnims === anims) loopsEnd?.(); }).catch(() => {});
 }
 async function loadTicker() {
   let d; try { d = await (await fetch('/api/ticker')).json(); } catch { return; }
@@ -850,16 +880,18 @@ async function loadTicker() {
   const leg = (g, lbl) => `<div class="leg">${lbl}: buy <b>${esc(g.commodity)}</b>${g.illegal ? ' ⚠ illegal' : ''} at <b>${esc(g.from)}</b> (${g.buy.toLocaleString()}/SCU), sell at <b>${esc(g.to)}</b> (${g.sell.toLocaleString()}/SCU) · ${g.scu} SCU · +${aU(g.profit)}</div>`;
   const chips = Object.entries(bys).map(([sys, v]) => {
     const l = v.loops[0], hot = l.profit >= min;
-    return `<span class="schip sysc ${esc(sys)}${hot ? ' hot' : ''}" data-loops title="${esc(l.out.commodity)} ${esc(l.out.from)} → ${esc(l.out.to)}${l.back ? ', ' + esc(l.back.commodity) + ' back' : ''}"><i></i>${hot ? '🔥 ' : ''}${esc(sys)} <b>+${aU(l.profit)}</b></span>`;
+    return `<span class="schip sysc ${esc(sys)}${hot ? ' hot' : ''}${sys === loopsSys ? ' sel' : ''}" data-loops="${esc(sys)}" title="${esc(l.out.commodity)} ${esc(l.out.from)} → ${esc(l.out.to)}${l.back ? ', ' + esc(l.back.commodity) + ' back' : ''}"><i></i>${hot ? '🔥 ' : ''}${esc(sys)} <b>+${aU(l.profit)}</b></span>`;
   }).join('');
-  $('#loops').innerHTML = Object.entries(bys).map(([sys, v]) => `<div class="lcol sysc ${esc(sys)}"><h4>${esc(sys)} <span>${v.window_h > 24 ? 'few recent reports · prices up to ' + (v.window_h >= 168 ? Math.round(v.window_h / 24) + ' days' : v.window_h + ' h') + ' old' : 'prices from the last 24 h'}</span></h4>` +
-    v.loops.map(l => `<div class="loop${l.profit >= min ? ' hotl' : ''}"><div class="p">${l.profit >= min ? '🔥 ' : ''}+${aU(l.profit)} aUEC per loop</div>
+  loopsHtml = Object.fromEntries(Object.entries(bys).map(([sys, v]) => [sys, `<div class="lcol sysc ${esc(sys)}"><h4>${esc(sys)} <span>${v.window_h > 24 ? 'few recent reports · prices up to ' + (v.window_h >= 168 ? Math.round(v.window_h / 24) + ' days' : v.window_h + ' h') + ' old' : 'prices from the last 24 h'}</span></h4><div class="lgrid">` +
+    v.loops.map(l => `<div class="loop${l.profit >= min ? ' hotl' : ''}">${l.age_h > 24 ? `<span class="stale" title="Priced from player reports ${l.age_h < 48 ? Math.round(l.age_h) + ' hours' : Math.round(l.age_h / 24) + ' days'} old: prices may have moved since">older prices</span>` : ''}<div class="p">${l.profit >= min ? '🔥 ' : ''}+${aU(l.profit)} aUEC per loop</div>
       ${leg(l.out, 'Out')}${l.back ? leg(l.back, 'Back') : '<div class="leg">Back: fly home empty</div>'}
-      <div class="m">needs ${aU(l.invest)} aUEC up front · <span class="${l.age_h > 48 ? 'old' : ''}">prices ${l.age_h < 48 ? l.age_h + ' h' : Math.round(l.age_h / 24) + ' days'} old</span> on UEX</div></div>`).join('') + `</div>`).join('');
+      <div class="m">needs ${aU(l.invest)} aUEC up front · <span class="${l.age_h > 48 ? 'old' : ''}">prices ${l.age_h < 48 ? l.age_h + ' h' : Math.round(l.age_h / 24) + ' days'} old</span> on UEX</div></div>`).join('') + `</div></div>`]));
+  if (loopsSys && !loopsHtml[loopsSys]) loopsSys = null;
+  if (!loopsAnims.length) drawLoops();
   const alert = chips;
   $('#ticker').innerHTML = coins + alert + `<span class="sp"></span><span class="tm">${esc(d.trade.ship || '')} ${d.loops.ship_scu || ''} SCU · 🔥 at ${aU(min)}+ · ${d.loops.t ? 'UEX ' + ago(d.loops.t) : esc(d.loops.error || '')}</span>`;
-  document.querySelectorAll('[data-loops]').forEach(b => b.onclick = () => toggleLoops());
-  if (location.hash === '#loops' && !$('#loops').classList.contains('on')) { $('#loops').classList.add('on'); $('#loops').style.maxHeight = 'none'; }
+  document.querySelectorAll('[data-loops]').forEach(b => b.onclick = () => showLoops(b.dataset.loops));
+  if (location.hash === '#loops' && !loopsSys && Object.keys(loopsHtml).length) { loopsSys = Object.keys(loopsHtml)[0]; drawLoops(); }
 }
 
 // news: typed onto the teletype paper a character at a time
