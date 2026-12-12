@@ -119,7 +119,8 @@ def _loops(rows, terms, comms, scu, now):
             out, back = back, out
         seen.add(frozenset((a, b)))
         loops.append({"profit": out["profit"] + (back["profit"] if back else 0), "out": out, "back": back,
-                      "invest": max(out["invest"], back["invest"] if back else 0), "system": out["system"],
+                      # cash to start: the first load, plus whatever selling it doesn't cover of the second
+                      "invest": max(out["invest"], back["invest"] - out["profit"] if back else 0), "system": out["system"],
                       "age_h": max(out["age_h"], back["age_h"] if back else 0)})
     loops.sort(key=lambda l: -l["profit"])
     return loops

@@ -965,7 +965,7 @@ function runMap(sys, l, planets) {
   const where = at => { const h = hostOf(at, planets); return [at.moon, h.name, h.lagrange ? 'L' + h.lagrange : ''].filter(Boolean).join(' · '); };
   const PAD = 60;   // room either side for station names
   const named = new Set([A.host?.name, B.host?.name].filter(Boolean));   // a stop's label already names its planet
-  return `<svg viewBox="${-PAD} 0 ${W + 2 * PAD} ${H}" role="img" aria-label="Map of the run in ${esc(sys)}">
+  return `<svg viewBox="${-PAD} -30 ${W + 2 * PAD} ${H + 60}" role="img" aria-label="Map of the run in ${esc(sys)}">
     <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--c)"/></marker>
       <radialGradient id="sun"><stop offset="0" stop-color="#fff6d8"/><stop offset=".35" stop-color="#ffc861"/><stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/></radialGradient></defs>
     <style>.sl{font:600 16px var(--sans);fill:var(--text)} .ss{font:13px var(--sans);fill:var(--muted)} .pn{font:13px var(--sans);fill:var(--muted)} .num{font:700 13px var(--mono);fill:#111}</style>
@@ -992,7 +992,7 @@ function runView(sys, i) {
     <div class="top"><button class="back" id="run-back">← Back</button><div class="ttl">${esc(sys)} trade run<span>${esc(l.out.from)} → ${esc(l.out.to)} → ${esc(l.out.from)}</span></div></div>
     <div class="hero">
       <div class="stat profit"><div class="k">Profit per loop</div><div class="v">${l.profit >= runMin ? '🔥 ' : ''}+${aU(l.profit)}<small>aUEC</small></div><div class="s">${aUfull(l.profit)} aUEC</div></div>
-      <div class="stat cost"><div class="k">Up front cost</div><div class="v">${aU(l.invest)}<small>aUEC</small></div><div class="s">cash to buy the first load</div></div>
+      <div class="stat cost"><div class="k">Up front cost</div><div class="v">${aU(l.invest)}<small>aUEC</small></div><div class="s">cash you need to start</div></div>
       <div class="stat"><div class="k">Return on cash</div><div class="v">${roi.toFixed(0)}%</div><div class="s">profit ÷ up front cost</div></div>
       <div class="stat"><div class="k">Ship</div><div class="v" style="font-size:18px">${esc(runShip)}</div><div class="s">${loopsDataScu} SCU hold · prices ${ageTxt(l.age_h)} old</div></div>
     </div>
@@ -1059,7 +1059,7 @@ async function loadTicker() {
   loopsHtml = Object.fromEntries(Object.entries(bys).map(([sys, v]) => [sys, `<div class="lcol sysc ${esc(sys)}"><h4>${esc(sys)} <span>${v.window_h > 24 ? 'prices up to ' + Math.round(v.window_h / 24) + ' days old' : 'prices from the last 24 h'} · UEX</span></h4><div class="lgrid">` +
     v.loops.map((l, i) => `<div class="loop${l.profit >= min ? ' hotl' : ''}" data-run="${esc(sys)}|${i}" title="Open the full route"><div class="hd">
         <div><span class="k">Profit per loop</span><div class="p">${l.profit >= min ? '🔥 ' : ''}+${aU(l.profit)}<span class="unit">aUEC</span></div></div>
-        <div class="need" title="Cash you need to buy the first load"><span class="k">Up front cost</span><b>${aU(l.invest)}</b><span class="unit">aUEC</span></div></div>
+        <div class="need" title="Cash you need to start: selling the first load pays for the second"><span class="k">Up front cost</span><b>${aU(l.invest)}</b><span class="unit">aUEC</span></div></div>
       <div class="route"><span>${esc(l.out.from)}</span><span class="ar">→</span><span>${esc(l.out.to)}</span><span class="ar">→</span><span>${esc(l.out.from)}</span></div>
       ${stops(l)}
       <div class="m"><span class="${l.age_h > 48 ? 'old' : ''}">prices ${l.age_h < 48 ? Math.round(l.age_h) + 'h' : Math.round(l.age_h / 24) + 'd'} old</span>${l.age_h > 24 ? `<span class="stale" title="Priced from player reports ${l.age_h < 48 ? Math.round(l.age_h) + ' hours' : Math.round(l.age_h / 24) + ' days'} old: prices may have moved since">older prices</span>` : ''}<span class="go">Route ›</span></div></div>`).join('') + `</div></div>`]));
