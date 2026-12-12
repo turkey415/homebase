@@ -42,6 +42,7 @@ header { display: grid; grid-template-columns: auto 1fr auto; gap: 24px; align-i
 .clock { text-align: right; }
 .clock b { font-size: 26px; font-weight: 600; letter-spacing: 1px; display: block; }
 .clock span { color: var(--muted); font-size: 12px; }
+.clock b .ampm { font-size: 13px; font-weight: 600; color: var(--text-2); letter-spacing: .5px; margin-left: 5px; }
 
 .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 22px; }
 .tile { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 8px 14px; display: flex; align-items: baseline; gap: 12px; }
@@ -113,33 +114,24 @@ section { margin-bottom: 30px; }
 .group h3::before { content: ""; width: 5px; height: 5px; border-radius: 50%; flex: none; background: #4ade80; box-shadow: 0 0 6px #4ade80; }
 .group .list { display: grid; grid-template-columns: repeat(var(--span, 1), minmax(0, 1fr)); gap: 9px 2px; min-height: 40px; }
 .link { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px 0 2px; border-radius: 12px; text-align: center; min-width: 0; }
-/* clear acrylic keycap in a recessed bezel, icon sitting under the plastic, backlit in its own colour */
-.link .ico { width: 46px; height: 46px; border-radius: 9px; display: grid; place-items: center; font: 700 19px var(--mono); color: #fff;
-  background: radial-gradient(130% 90% at 50% 100%, color-mix(in srgb, var(--glow, #3987e5) 55%, #15181c), #15181c 75%);
-  position: relative; overflow: hidden; transition: transform .08s ease, box-shadow .15s ease, filter .15s ease;
-  box-shadow:
-    0 0 0 3px #0b0c0e, 0 0 0 4px #454a52,            /* bezel ring */
-    0 3px 0 3px #07080a,                                /* key travel / depth */
-    inset 0 0 0 1px rgba(255,255,255,.38),              /* polished acrylic edge */
-    inset 0 2px 2px rgba(255,255,255,.35),
-    inset 0 -4px 7px rgba(0,0,0,.45); }
-.link .ico img { position: absolute; inset: 5px; width: calc(100% - 10px); height: calc(100% - 10px); border-radius: 6px;
-  object-fit: cover; background: #fff; filter: saturate(1.05) brightness(.92); }
-.link .ico img.pad { object-fit: contain; padding: 4px; }
-/* the plastic: thick tinted rim + glossy top reflection + faint inner refraction line */
+/* modern glossy app icon: soft squircle tinted in the site's colour, the logo full-bleed under a glass sheen,
+   no borders or bezel, and only a whisper of shadow */
+.link .ico { width: 48px; height: 48px; border-radius: 13px; display: grid; place-items: center; font: 700 19px var(--sans); color: #fff;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--glow, #3987e5) 85%, white), color-mix(in srgb, var(--glow, #3987e5) 70%, #101215));
+  position: relative; overflow: hidden; transition: transform .18s cubic-bezier(.2,.8,.2,1), box-shadow .18s ease, filter .18s ease;
+  box-shadow: 0 2px 6px rgba(0,0,0,.18); }
+.link .ico img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; background: #fff; }
+.link .ico img.pad { object-fit: contain; padding: 8px; }
+.link .ico img.full { transform: scale(1.08); }   /* full-colour tiles: no rim of white at the edges */
+.link .ico img.on-dark { background: linear-gradient(160deg, #2a2e35, #15171b); }   /* light logo that would vanish on white */
+/* the gloss: a bright curved reflection over the top half, fading out, and a soft light at the bottom edge */
 .link .ico::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1;
-  background: linear-gradient(180deg, rgba(255,255,255,.20), rgba(255,255,255,.04) 55%, rgba(0,0,0,.18));
-  box-shadow: inset 0 0 0 5px rgba(255,255,255,.07), inset 0 0 0 6px rgba(0,0,0,.25); }
+  background: radial-gradient(140% 85% at 50% -20%, rgba(255,255,255,.55), rgba(255,255,255,.16) 48%, transparent 50%); }
 .link .ico::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2;
-  background:
-    linear-gradient(155deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.14) 30%, transparent 31%),
-    radial-gradient(120% 60% at 50% 115%, color-mix(in srgb, var(--glow, #3987e5) 45%, transparent), transparent 70%); }
-.link:hover .ico { filter: brightness(1.12);
-  box-shadow: 0 0 0 3px #0b0c0e, 0 0 0 4px #5a606a, 0 3px 0 3px #07080a, 0 0 18px 4px color-mix(in srgb, var(--glow, #3987e5) 55%, transparent),
-    inset 0 0 0 1px rgba(255,255,255,.5), inset 0 2px 2px rgba(255,255,255,.4), inset 0 -4px 7px rgba(0,0,0,.35); }
-.link:active .ico { transform: translateY(3px);
-  box-shadow: 0 0 0 3px #0b0c0e, 0 0 0 4px #5a606a, 0 0 0 3px #07080a, 0 0 24px 6px color-mix(in srgb, var(--glow, #3987e5) 70%, transparent),
-    inset 0 0 0 1px rgba(255,255,255,.5), inset 0 3px 6px rgba(0,0,0,.4); }
+  background: linear-gradient(180deg, transparent 70%, rgba(255,255,255,.12)); }
+.link:hover .ico { transform: translateY(-2px); filter: brightness(1.06) saturate(1.05);
+  box-shadow: 0 6px 14px rgba(0,0,0,.22), 0 0 16px color-mix(in srgb, var(--glow, #3987e5) 25%, transparent); }
+.link:active .ico { transform: translateY(0) scale(.96); box-shadow: 0 1px 3px rgba(0,0,0,.18); }
 .link .t { font: 600 9.5px var(--mono); letter-spacing: .5px; text-transform: uppercase; color: #c9ced6; max-width: 100%;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 0 rgba(0,0,0,.8); }
 .link .x { display: none; position: absolute; top: -2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; border: 0; z-index: 3;
@@ -845,8 +837,8 @@ dialog#logdlg::backdrop { background: rgba(0,0,0,.6); }
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-// every clock on the page is 24-hour
-const hm = d => d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+// the header clock is 12-hour (4:05 PM); every other clock on the page is 24-hour
+const hm = d => d.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit', hour12: true});   // 4:05 PM
 const hms = d => d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'});
 const COLORS = ['--s1','--s2','--s3','--s4','--s5','--s6','--s7','--s8'];
 const hue = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `var(${COLORS[h % COLORS.length]})`; };
@@ -861,7 +853,8 @@ async function post(path, data) {
 // clock
 function tick() {
   const d = new Date();
-  $('#time').textContent = hm(d);
+  const [t, ap] = hm(d).split(/\s/);   // browsers may use a narrow no-break space before AM/PM
+  $('#time').innerHTML = `${t}<span class="ampm">${ap}</span>`;
   $('#date').textContent = d.toLocaleDateString([], {weekday: 'long', month: 'long', day: 'numeric'});
 }
 tick(); setInterval(tick, 5000);
@@ -982,30 +975,61 @@ function renderLinks() {
 }
 let linkCols = 0;
 new ResizeObserver(() => { const c = Math.floor(($('#links').clientWidth + 10) / 70); if (c !== linkCols) { linkCols = c; renderLinks(); } }).observe($('#links'));
-// backlight each key in its icon's own colour: the most saturated colour in a tiny copy of the icon
+// tint each icon in its own colour (the most saturated colour in a tiny copy of it), and keep the logo readable:
+// icons sit on white, so a light logo with see-through parts (a white mark on nothing) gets a dark plate instead
 const tintCache = {};
+function iconLook(img) {
+  const c = document.createElement('canvas'); c.width = c.height = 24;
+  const x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(img, 0, 0, 24, 24);
+  const d = x.getImageData(0, 0, 24, 24).data, bins = {}; let best = null, clear = 0, seen = 0, light = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
+    if (a < 128) { clear++; continue; }
+    seen++; if ((0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.82) light++;
+    if (a < 200) continue;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx ? (mx - mn) / mx : 0;
+    if (sat < 0.18 || mx < 60) continue;
+    const k = `${r >> 5},${g >> 5},${b >> 5}`; bins[k] = (bins[k] || 0) + sat;
+  }
+  for (const [k, v] of Object.entries(bins)) if (!best || v > best[1]) best = [k, v];
+  const tint = best ? `rgb(${best[0].split(',').map(n => (+n << 5) + 16).join(',')})` : null;
+  // clashes with white: partly see-through, and what's drawn is almost all light (a white mark, not a white disc with a coloured logo on it)
+  const dark = clear > d.length / 4 * 0.15 && seen > 0 && light / seen > 0.9;
+  // clips at the edges: artwork (not a flat background) runs into the border, so the rounded corners would cut it off
+  const edge = []; for (let k = 0; k < 24; k++) for (const [ex, ey] of [[k, 0], [k, 23], [0, k], [23, k]]) edge.push((ey * 24 + ex) * 4);
+  const solid = edge.filter(i => d[i + 3] > 200), avg = [0, 1, 2].map(j => solid.reduce((t, i) => t + d[i + j], 0) / (solid.length || 1));
+  const spread = solid.reduce((t, i) => t + Math.abs(d[i] - avg[0]) + Math.abs(d[i + 1] - avg[1]) + Math.abs(d[i + 2] - avg[2]), 0) / (solid.length || 1);
+  // a picture whose varied edge would be cut by the corners, or a logo on nothing that runs right up to the border
+  const touching = edge.filter(i => d[i + 3] > 60).length / edge.length;
+  const photo = solid.length > edge.length * 0.5 && spread > 60, bleeds = touching > 0.05 && touching <= 0.5;
+  const clips = photo || bleeds;
+  // a full-colour tile (its edge mostly painted): fill behind it with its own edge colour and scale it a touch,
+  // so the white behind it can't show through its own rounded corners or a soft 1px rim
+  const edgeCol = `rgb(${avg.map(Math.round).join(',')})`, full = solid.length > edge.length * 0.3 && !clips;
+  return {tint, dark, clips, full, edgeCol, plate: bleeds ? (dark ? '#1c1f24' : '#ffffff') : edgeCol, flat: bleeds};
+}
+// redraw a clipping icon smaller on a plate of its own edge colour, so it fits the rounded tile like the rest
+function iconFit(img, plate, tint, flat) {
+  const N = 96, inset = 14, c = document.createElement('canvas'); c.width = c.height = N;
+  const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, N, N); g.addColorStop(0, flat ? plate : tint || plate); g.addColorStop(1, plate);
+  x.fillStyle = g; x.fillRect(0, 0, N, N);
+  x.save(); x.beginPath(); x.roundRect(inset, inset, N - 2 * inset, N - 2 * inset, 12); x.clip();
+  x.drawImage(img, inset, inset, N - 2 * inset, N - 2 * inset); x.restore();
+  return c.toDataURL('image/png');
+}
 function iconLoaded(img) {
+  if (img.dataset.fit) return;   // our own redrawn copy just loaded
   if (img.naturalWidth < 96) img.classList.add('pad');
   const key = img.src;
-  if (!(key in tintCache)) {
-    tintCache[key] = null;
-    try {
-      const c = document.createElement('canvas'); c.width = c.height = 16;
-      const x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(img, 0, 0, 16, 16);
-      const d = x.getImageData(0, 0, 16, 16).data; let best = null, bs = 0.18;
-      const bins = {};
-      for (let i = 0; i < d.length; i += 4) {
-        if (d[i + 3] < 200) continue;
-        const r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-        const sat = mx ? (mx - mn) / mx : 0;
-        if (sat < bs || mx < 60) continue;
-        const k = `${r >> 5},${g >> 5},${b >> 5}`; bins[k] = (bins[k] || 0) + sat;
-      }
-      for (const [k, v] of Object.entries(bins)) if (!best || v > best[1]) best = [k, v];
-      if (best) { const [r, g, b] = best[0].split(',').map(n => (+n << 5) + 16); tintCache[key] = `rgb(${r},${g},${b})`; }
-    } catch (e) { /* cross-origin icon: keep the fallback colour */ }
+  if (!(key in tintCache)) { tintCache[key] = {}; try { tintCache[key] = iconLook(img); } catch (e) { /* cross-origin icon: keep the fallback colour */ } }
+  const t = tintCache[key];
+  if (t.tint) img.parentElement.style.setProperty('--glow', t.tint);
+  img.classList.toggle('on-dark', !!t.dark);
+  if (t.full) { img.classList.add('full'); img.style.background = t.edgeCol; }
+  if (t.clips && !img.classList.contains('pad')) {
+    try { t.fit = t.fit || iconFit(img, t.plate, t.tint, t.flat); img.dataset.fit = '1'; img.classList.remove('pad'); img.src = t.fit; } catch (e) { /* keep it as is */ }
   }
-  if (tintCache[key]) img.parentElement.style.setProperty('--glow', tintCache[key]);
 }
 async function saveLinks() { links = await post('/api/links', links); renderLinks(); }
 async function loadLinks() { links = await (await fetch('/api/links')).json(); renderLinks(); loadBrowsed(); }

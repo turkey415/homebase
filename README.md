@@ -10,7 +10,7 @@ session, package tracking links, house temperatures (Shelly sensors, Home Assist
 and a Power panel: every Shelly plug and 1PM relay on the LAN by room, with 24 h
 voltage and current sparklines (a meter plugged into another meter, set with the
 ⤷ button on its row, sits under that meter and is counted once), plus a UPS strip read from NUT (status, charge,
-runtime, past outages). All clocks are 24-hour.
+runtime, past outages). The header clock is 12-hour; every other clock is 24-hour.
 
 The emergency board has a **World Watch** tile that opens `/alerts`: one list from
 USGS + EMSC + GDACS quakes (merged), GDACS disasters, tsunami.gov, USGS volcanoes,
