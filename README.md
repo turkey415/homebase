@@ -78,7 +78,8 @@ exclude pattern or flatpak app id: `why`, `since`, optional
 Updates and holds read the system dnf cache (`/var/cache/libdnf5`), so they're
 as fresh as the last update or `dnf makecache`.
 
-Also: `trade.ship_scu` / `trade.alert_min` (loop size and 🔥 threshold),
+Also: `trade.ship_scu` / `trade.alert_min` (loop size and 🔥 threshold; the ticker's ship button opens
+the Hangar to pick your ship, which sets `trade.ship` / `ship_scu` / `ship_id`, and 📌 pins up to 12 into `trade.hangar`),
 `coins`, `news` (RSS feeds), `repo_roots`, `system_services` / `windows_services`,
 `power.subnet` (where to look for Shellys), `ups` (`{name, host, port}` of a NUT
 server; default `goldenmate` on `127.0.0.1:3493`, the strip hides if none answers).
