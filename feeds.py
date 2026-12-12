@@ -6,6 +6,7 @@ import html
 import json
 import threading
 import time
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
@@ -203,6 +204,20 @@ def _maker(name):
     return _MAKERS.get(name) or (name.split(" ")[0] if name else "")
 
 
+def _rsi_photo(photos):
+    """The first of a ship's official store pictures on RSI's own media servers (UEX lists them), or "".
+    Only the address: the page's <img> loads it in the browser, and shows the hold drawing if RSI won't serve it."""
+    try:
+        urls = json.loads(photos) if isinstance(photos, str) else (photos or [])
+    except ValueError:
+        return ""
+    for u in urls:
+        host = urllib.parse.urlsplit(str(u)).hostname or ""
+        if u.startswith("https://") and (host == "robertsspaceindustries.com" or host.endswith(".robertsspaceindustries.com")):
+            return u
+    return ""
+
+
 def ships():
     """Ships with a cargo hold, from UEX: what the ship picker shows."""
     def fetch():
@@ -214,7 +229,8 @@ def ships():
             out.append({"id": v["id"], "name": v.get("name") or v.get("name_full") or "?", "full": v.get("name_full") or "",
                         "maker": _maker(v.get("company_name") or ""),
                         "scu": int(v["scu"]), "pad": v.get("pad_type") or "", "crew": str(v.get("crew") or ""),
-                        "box": max(boxes) if boxes else 0, "cargo": bool(v.get("is_cargo"))})
+                        "box": max(boxes) if boxes else 0, "cargo": bool(v.get("is_cargo")),
+                        "photo": _rsi_photo(v.get("url_photos")), "store": v.get("url_store") or ""})
         out.sort(key=lambda x: (x["scu"], x["name"]))
         return {"ships": out}
     return cached("ships", 86400, fetch)

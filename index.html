@@ -399,6 +399,13 @@ body.run-open { overflow: hidden; }
 .hgr .ship .star { margin-left: auto; flex: none; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line-2); background: none; color: var(--muted); font-size: 15px; cursor: pointer; }
 .hgr .ship .star { font-size: 13px; filter: grayscale(1); opacity: .45; } .hgr .ship .star:hover { opacity: .8; }
 .hgr .ship .star.on { filter: none; opacity: 1; border-color: #ffcf4a; background: rgba(255,207,74,.1); }
+.hgr .ship .pic { position: relative; height: 128px; margin: 0 -14px; overflow: hidden; background: rgba(0,0,0,.3); }
+.hgr .ship .pic img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s ease; }
+.hgr .ship .pic::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, transparent 55%, color-mix(in srgb, var(--mc, #000) 20%, rgba(0,0,0,.55))); }
+.hgr .ship:hover .pic img { transform: scale(1.04); }
+.hgr .confirm .thumb { flex: none; width: 112px; height: 64px; border-radius: 8px; overflow: hidden; background: rgba(0,0,0,.3); }
+.hgr .confirm .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .hgr .ship .art { padding: 8px 6px 6px; border-radius: 7px; background: rgba(0,0,0,.25); }
 .hgr .ship .art svg { display: block; width: 240px; max-width: 100%; height: auto; margin: 0 auto; }
 .hgr .ship .vs { margin: 6px 2px 0; padding: 4px 9px; border-radius: 6px; font-size: 12px; font-weight: 600; line-height: 1.35; }
@@ -1173,6 +1180,14 @@ function hangarList() {
   return list.sort((a, b) => (shipMine.includes(b.id) - shipMine.includes(a.id)) || by(a, b));
 }
 // how this ship's hold compares with the one you fly, in words: up/down arrow, how many times or what share, and the SCU difference
+// the ship's official RSI store picture, loaded by the browser straight from RSI: a smaller copy first, the full one if
+// that's missing, and if RSI won't serve either the picture just goes and the card keeps its hold drawing
+const photoSmall = u => u.replace('/store_slideshow_large', '/store_small');
+function shipPhoto(s, cls = 'pic') {
+  if (!s.photo) return '';
+  return `<div class="${cls}"><img src="${esc(photoSmall(s.photo))}" data-full="${esc(s.photo)}" alt="${esc(s.name)}" loading="lazy" decoding="async"
+    onerror="if (this.dataset.full && this.src !== this.dataset.full) { this.src = this.dataset.full; this.dataset.full = '' } else this.parentNode.remove()"></div>`;
+}
 function holdVs(s, cur, ratio) {
   if (cur) return '<div class="vs same">● This is your current ship</div>';
   if (!shipCur.scu) return '';
@@ -1189,6 +1204,7 @@ function shipCard(s) {
     ${cur ? '<span class="use">In use</span>' : ''}
     <div class="hd"><div class="nm"><span>${esc(s.maker)}</span><b class="${s.name.length > 22 ? 'long' : ''}" title="${esc(s.full)}">${esc(s.name)}</b></div>
       <button class="star${shipMine.includes(s.id) ? ' on' : ''}" data-own="${s.id}" title="${shipMine.includes(s.id) ? 'Unpin' : 'Pin to My Pinned Ships'}">📌</button></div>
+    ${shipPhoto(s)}
     <div class="art">${holdArt(s)}<div class="cpt"><b style="color:${makerCol(s.maker)}">${BANDS.find(b => b[0] === bandOf(s.scu))[1]} hauler</b>
       <span>${s.box ? '' : '≈'}${Math.ceil(s.scu / (s.box || 32))} × ${s.box || 32} SCU crates</span>
 </div>${holdVs(s, cur, ratio)}</div>
@@ -1261,7 +1277,7 @@ function pickShip(id) {
   $(`#hgr .ship[data-use="${id}"]`)?.classList.add('pick');
   const best = s.best ? `Best run <b class="g">+${aU(s.best.profit)}</b> <span class="cost">needs ${aU(s.best.invest)}</span>` : 'No run worth flying right now';
   box.style.setProperty('--mc', makerCol(s.maker));
-  box.innerHTML = `<div class="who"><span class="mkr">${esc(s.maker)}</span><b>${esc(s.name)}</b></div>
+  box.innerHTML = `${shipPhoto(s, 'thumb')}<div class="who"><span class="mkr">${esc(s.maker)}</span><b>${esc(s.name)}</b></div>
     <div class="what">${s.scu.toLocaleString()} SCU hold · ${best}</div>
     ${isCur(s) ? '<span class="already">Already in use</span>' : ''}
     <button class="no" id="hgr-no">Cancel</button><button class="ok" id="hgr-ok">${isCur(s) ? 'Keep this ship' : 'Confirm ship'}</button>`;
