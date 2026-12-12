@@ -954,16 +954,21 @@ function runMap(sys, l, planets) {
     const k = Math.min(70, d * .28) * bend; return `M${p[0]},${p[1]} Q${mx - dy / d * k},${my + dx / d * k} ${q[0]},${q[1]}`; };
   // stop the curves short of the stop markers so the arrowheads show
   const trim = (p, q, by) => { const dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy) || 1; return [q[0] - dx / d * by, q[1] - dy / d * by]; };
+  const PAD = 80;   // room either side for station names
   const lab = (pt, txt, sub, other) => {
     // push the label away from the star and from the other stop
     let dx = pt.xy[0] - cx, dy = pt.xy[1] - cy;
     if (other) { dx += (pt.xy[0] - other.xy[0]) * 1.5; dy += (pt.xy[1] - other.xy[1]) * 1.5; }
-    const d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, x = pt.xy[0] + ux * 20, y = pt.xy[1] + uy * 20 + (uy < -.4 ? -10 : uy > .4 ? 10 : 4);
+    const d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d; let x = pt.xy[0] + ux * 20, y = pt.xy[1] + uy * 20 + (uy < -.4 ? -10 : uy > .4 ? 10 : 4);
     const anchor = ux > .35 ? 'start' : ux < -.35 ? 'end' : 'middle';
+    txt = txt.replace(` (${sys})`, '');   // Terra Gateway (Stanton) on the Stanton map
     const short = txt.length > 22 ? txt.slice(0, 21).trimEnd() + '…' : txt;   // full name on hover and in the directions
+    // a long name near the edge slides back onto the map, and off its marker
+    const w = short.length * 9.8, left = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2;
+    const fix = Math.max(-PAD + 4 - left, 0) || Math.min(W + PAD - 4 - left - w, 0);
+    if (fix) { x += fix; if (Math.abs(uy) <= .4) y += 24; }
     return `<text x="${x}" y="${y}" text-anchor="${anchor}" class="sl"><title>${esc(txt)}</title>${esc(short)}</text>` + (sub ? `<text x="${x}" y="${y + 17}" text-anchor="${anchor}" class="ss">${esc(sub)}</text>` : ''); };
   const where = at => { const h = hostOf(at, planets); return [at.moon, h.name, h.lagrange ? 'L' + h.lagrange : ''].filter(Boolean).join(' · '); };
-  const PAD = 60;   // room either side for station names
   const named = new Set([A.host?.name, B.host?.name].filter(Boolean));   // a stop's label already names its planet
   return `<svg viewBox="${-PAD} -30 ${W + 2 * PAD} ${H + 60}" role="img" aria-label="Map of the run in ${esc(sys)}">
     <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--c)"/></marker>
