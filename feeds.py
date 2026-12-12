@@ -104,7 +104,9 @@ def _loops(rows, terms, comms, scu, now):
                    "to": _term_name(terms, s["id_terminal"]), "scu": cap, "buy": b["price_buy"],
                    "sell": s["price_sell"], "invest": b["price_buy"] * cap, "profit": margin * cap,
                    "illegal": bool(c.get("is_illegal")), "system": system(b),
-                   "age_h": round((now - min(b["date_modified"], s["date_modified"])) / 3600, 1)}
+                   "age_h": round((now - min(b["date_modified"], s["date_modified"])) / 3600, 1),
+                   "from_at": _where(terms, b["id_terminal"]), "to_at": _where(terms, s["id_terminal"]),
+                   "buy_age_h": round((now - b["date_modified"]) / 3600, 1), "sell_age_h": round((now - s["date_modified"]) / 3600, 1)}
             k = (b["id_terminal"], s["id_terminal"])
             if k not in best or leg["profit"] > best[k]["profit"]:
                 best[k] = leg
@@ -161,9 +163,31 @@ def trade_loops(cfg):
                     break
             if got:
                 by_system[sysname] = {"loops": got, "window_h": used}
+        # planets in orbital order (from their Stanton I / Pyro II names), for the run map
+        roman = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6, "VII": 7, "VIII": 8}
+        planets = {}
+        try:
+            for p in _uex("planets"):
+                if p.get("is_available_live") and p.get("star_system_name") in systems:
+                    n = roman.get((p.get("name_origin") or "").rsplit(" ", 1)[-1], 9)
+                    planets.setdefault(p["star_system_name"], []).append((n, p["name"], p.get("name_origin") or p["name"]))
+        except (OSError, ValueError):
+            pass
+        for sysname, v in by_system.items():
+            v["planets"] = [{"name": name, "origin": origin} for _, name, origin in sorted(planets.get(sysname, []))]
         return {"loops": loops[:10], "by_system": by_system, "ship_scu": scu, "t": now, "prices": len(fresh)}
 
     return cached("loops", 1800, fetch)
+
+
+def _where(terms, tid):
+    """Where a terminal is, for the run's map and directions: planet, moon, orbit and the place itself."""
+    t = terms.get(tid, {})
+    kind = ("station" if t.get("space_station_name") else "city" if t.get("city_name")
+            else "outpost" if t.get("outpost_name") else "other")
+    return {"planet": t.get("planet_name") or "", "moon": t.get("moon_name") or "", "orbit": t.get("orbit_name") or "",
+            "place": t.get("space_station_name") or t.get("city_name") or t.get("outpost_name") or "", "kind": kind,
+            "terminal": t.get("name") or ""}
 
 
 def _term_name(terms, tid):

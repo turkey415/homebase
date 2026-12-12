@@ -222,13 +222,88 @@ td.msg { color: var(--text-2); max-width: 380px; overflow: hidden; text-overflow
 .loop::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--c); }
 .loop.hotl { box-shadow: 0 0 18px color-mix(in srgb, var(--c) 30%, transparent); }
 .loop .p { font-size: 17px; font-weight: 600; color: color-mix(in srgb, var(--c) 50%, white); }
+/* the two numbers that decide a run: what it makes, and what you need in the bank to start it */
+.loop .hd { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.loop .hd .k { display: block; font: 600 9.5px var(--mono); letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+.loop .need { text-align: right; padding: 3px 9px 4px; border-radius: 7px; background: rgba(255,255,255,.05); border: 1px solid var(--line-2); }
+.loop .need b { font-size: 15px; font-weight: 700; color: var(--text); }
+.loop .unit { font-size: 11px; font-weight: 500; color: var(--muted); margin-left: 3px; }
 .loop .old { color: var(--warn); }
 /* a run priced from reports older than a day: still listed, but flagged as possibly out of date */
-.loop .stale { position: absolute; top: 9px; right: 10px; padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 600; letter-spacing: .3px;
+.loop .stale { margin-left: 6px; padding: 0 7px; border-radius: 999px; font-size: 10px; font-weight: 600; letter-spacing: .3px;
   color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); }
-.loop .leg { color: var(--text-2); margin-top: 4px; }
-.loop .leg b { color: var(--text); }
-.loop .m { color: var(--muted); font-size: 11px; margin-top: 5px; }
+/* the run at a glance: stop → stop → stop */
+.loop .route { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-top: 3px; font-size: 11.5px; color: var(--text-2); }
+.loop .route .ar { color: var(--c); font-weight: 700; }
+/* then as directions: numbered stops down a line, an arrow into each next stop, each saying what to do there */
+.stops { list-style: none; margin: 10px 0 2px; padding: 0; }
+.stops li { position: relative; padding: 0 0 12px 30px; }
+.stops li:last-child { padding-bottom: 0; }
+.stops li::before { content: ""; position: absolute; left: 9px; top: 22px; bottom: 6px; width: 2px; background: color-mix(in srgb, var(--c) 45%, transparent); }
+.stops li::after { content: ""; position: absolute; left: 5px; bottom: 1px; border: 5px solid transparent; border-top: 6px solid color-mix(in srgb, var(--c) 75%, transparent); border-bottom: 0; }
+.stops li:last-child::before, .stops li:last-child::after { display: none; }
+.stops .n { position: absolute; left: 0; top: 0; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+  font: 700 11px var(--mono); color: #111; background: var(--c); box-shadow: 0 0 8px color-mix(in srgb, var(--c) 50%, transparent); }
+.stops .where { font-weight: 600; color: var(--text); line-height: 20px; }
+.stops .where small { color: var(--muted); font-weight: 400; font-size: 11px; margin-left: 6px; }
+.stops .do { display: flex; align-items: baseline; gap: 7px; margin-top: 2px; font-size: 12.5px; color: var(--text-2); }
+.stops .v { flex: none; width: 34px; font: 700 10px var(--mono); letter-spacing: .8px; text-transform: uppercase; }
+.stops .v.buy { color: color-mix(in srgb, var(--c) 70%, white); } .stops .v.sell { color: #6fdc9a; }
+.stops .what { min-width: 0; } .stops .what b { color: var(--text); font-weight: 600; }
+.stops .il { color: var(--warn); font-size: 11px; white-space: nowrap; }
+.stops .amt { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--muted); }
+.stops .amt.gain { color: #6fdc9a; font-weight: 600; }
+.stops .noback { font-style: italic; color: var(--muted); }
+.loop .m { display: flex; align-items: center; color: var(--muted); font-size: 11px; margin-top: 7px; }
+.loop .m .go { margin-left: auto; color: color-mix(in srgb, var(--c) 70%, white); font-weight: 600; }
+.loop { cursor: pointer; transition: transform .15s ease, box-shadow .15s ease; }
+.loop:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(0,0,0,.45), 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent); }
+
+/* run view: one trade run over the whole page, with a map and step-by-step directions */
+.run { position: fixed; inset: 0; z-index: 60; overflow: auto; background:
+  radial-gradient(900px 500px at 20% -10%, color-mix(in srgb, var(--c) 14%, transparent), transparent 60%), var(--bg);
+  opacity: 0; transform: translateY(14px); transition: opacity .28s ease, transform .35s cubic-bezier(.2,.8,.2,1); }
+.run.on { opacity: 1; transform: none; }
+.run[hidden] { display: none; }
+body.run-open { overflow: hidden; }
+.run .in { max-width: 1250px; margin: 0 auto; padding: 22px 28px 50px; }
+.run .top { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+.run .back { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line-2);
+  background: var(--raised); color: var(--text); font-weight: 600; cursor: pointer; }
+.run .back:hover { border-color: var(--c); }
+.run .ttl { font-size: 13px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--c); font-weight: 700; }
+.run .ttl span { color: var(--muted); letter-spacing: 0; text-transform: none; font-weight: 400; margin-left: 8px; }
+.run .hero { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.run .stat { padding: 12px 16px; border-radius: var(--r); background: var(--panel); border: 1px solid var(--line); }
+.run .stat .k { font: 600 10px var(--mono); letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+.run .stat .v { font-size: 24px; font-weight: 700; margin-top: 2px; color: var(--text); }
+.run .stat .v small { font-size: 12px; font-weight: 500; color: var(--muted); margin-left: 4px; }
+.run .stat.profit .v { color: color-mix(in srgb, var(--c) 50%, white); }
+.run .stat.cost { border-color: var(--line-2); background: color-mix(in srgb, white 4%, var(--panel)); }
+.run .stat .s { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.run .body { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.run .card { padding: 14px 16px; border-radius: var(--r); background: var(--panel); border: 1px solid var(--line); }
+.run .card h3 { margin: 0 0 10px; font: 600 10.5px var(--mono); letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); display: flex; gap: 8px; }
+.run .card h3 span { margin-left: auto; text-transform: none; letter-spacing: 0; font-family: inherit; font-weight: 400; }
+.run svg { display: block; width: 100%; height: auto; }
+.run .stops li { padding-bottom: 18px; }
+.run .stops .where { font-size: 15px; }
+.run .stops .path { color: var(--muted); font-size: 11.5px; margin: 1px 0 4px; }
+.run .stops .do { font-size: 13px; margin-top: 4px; }
+.run .stops .v { width: 38px; }
+.run .stops .calc { color: var(--muted); font-size: 11.5px; margin: 1px 0 0 45px; font-variant-numeric: tabular-nums; }
+.run table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.run th { text-align: left; font: 600 10px var(--mono); letter-spacing: .8px; text-transform: uppercase; color: var(--muted); padding: 0 0 6px; }
+.run td { padding: 6px 0; border-top: 1px solid var(--line); color: var(--text-2); }
+.run td.n, .run th.n { text-align: right; }
+.run td.g { color: #6fdc9a; font-weight: 600; }
+.run tr.tot td { color: var(--text); font-weight: 700; }
+.run .notes { margin: 12px 0 0; padding: 0; list-style: none; font-size: 12px; color: var(--text-2); }
+.run .notes li { padding: 3px 0 3px 18px; position: relative; }
+.run .notes li::before { content: "›"; position: absolute; left: 4px; color: var(--c); font-weight: 700; }
+.run .notes li.warn::before { content: "⚠"; left: 0; color: var(--warn); }
+@media (max-width: 1000px) { .run .body { grid-template-columns: 1fr; } .run .hero { grid-template-columns: repeat(2, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .run, .loop { transition: none; } }
 /* emergency board: a digital status display, colour follows the condition level */
 .eas { --lc: #39ff88; position: relative; display: grid; grid-template-columns: 210px 1fr; grid-template-rows: auto auto auto; gap: 10px 16px;
   margin: 0 0 22px; padding: 14px 16px 12px; border-radius: 12px; overflow: hidden;
@@ -604,6 +679,7 @@ dialog#logdlg::backdrop { background: rgba(0,0,0,.6); }
     </section>
   </div>
 </div>
+<div class="run" id="run" hidden></div>
 <div class="arr-bar" id="arr-bar">Drag boxes to move them · − / + to change width<button class="btn" id="arr-reset">Reset</button><button class="btn primary" id="arr-done">Done</button></div>
 <div id="toast"></div>
 <dialog id="logdlg"><div class="lh"><b id="log-title">Log</b><button class="btn" id="log-refresh">Refresh</button><button class="btn" id="log-close">Close</button></div><pre id="log-text"></pre></dialog>
@@ -827,7 +903,7 @@ const aU = n => n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? Math.round(n 
 // to where they now are. Only transform, clip-path and opacity animate, so the browser never has to
 // lay the page out again mid-slide (animating the height did, every frame, which felt laggy).
 const LOOPS_MS = 500, LOOPS_EASE = 'cubic-bezier(.2,.8,.2,1)';
-let loopsAnims = [], loopsEnd = null, loopsSys = null, loopsHtml = {};
+let loopsAnims = [], loopsEnd = null, loopsSys = null, loopsHtml = {}, loopsData = {}, runShip = '', runMin = 1.5e6;
 function drawLoops() {
   const el = $('#loops');
   el.innerHTML = loopsSys ? loopsHtml[loopsSys] : ''; el.classList.toggle('on', !!loopsSys);
@@ -869,6 +945,123 @@ function showLoops(sys) {
   };
   Promise.all(anims.map(a => a.finished)).then(() => { if (loopsAnims === anims) loopsEnd?.(); }).catch(() => {});
 }
+// ---------- run view: one trade run over the whole page ----------
+// the planet a stop belongs to: a Lagrange point's own name wins (UEX's planet field is sometimes off),
+// numbered names (Pyro VI) become their common ones (Terminus)
+function hostOf(at, planets) {
+  const lag = at.orbit.match(/^(.*) Lagrange Point (\d)/), want = lag ? lag[1] : at.planet || at.orbit;
+  const p = (planets || []).find(p => p.name === want || p.origin === want);
+  return {name: p ? p.name : (lag ? lag[1] : at.planet), lagrange: lag ? +lag[2] : 0};
+}
+const hashAng = t => { let h = 0; for (const c of t) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+const ageTxt = h => h < 48 ? Math.round(h) + 'h' : Math.round(h / 24) + 'd';
+const aUfull = n => Math.round(n).toLocaleString();
+// A schematic of the system: the star, planets on their rings in order, and the run's stops placed by
+// planet and Lagrange point (L1 sunward, L2 outward, L3 across the star, L4 ahead, L5 behind). UEX has
+// no coordinates, so it shows where things are relative to each other, not distances.
+function runMap(sys, l, planets) {
+  const W = 640, H = 560, cx = W / 2, cy = H / 2, n = Math.max(planets.length, 1), R0 = 70, R1 = 225;
+  const ring = i => n === 1 ? 150 : R0 + i * (R1 - R0) / (n - 1);
+  const pl = planets.map((p, i) => ({...p, r: ring(i), a: -90 + i * 137.5}));
+  const find = t => pl.find(p => p.name === t || p.origin === t);
+  const xy = (a, r) => [cx + r * Math.cos(a * Math.PI / 180), cy + r * Math.sin(a * Math.PI / 180)];
+  function pos(at) {
+    const label = at.place || at.terminal;
+    if (/gateway/i.test(label + ' ' + at.orbit)) return {xy: xy(hashAng(label), 262), label};
+    const lag = at.orbit.match(/^(.*) Lagrange Point (\d)/);
+    const host = find(hostOf(at, planets).name) || find(at.orbit);
+    if (!host) return {xy: xy(hashAng(label), n === 1 ? 210 : 245), label};
+    if (lag) { const k = +lag[2]; const [a, r] = k === 1 ? [host.a, host.r - 30] : k === 2 ? [host.a, host.r + 30] : k === 3 ? [host.a + 180, host.r] : [host.a + (k === 4 ? 60 : -60), host.r]; return {xy: xy(a, r), label, host}; }
+    const [x, y] = xy(host.a, host.r); return {xy: at.moon ? [x + 16, y - 12] : [x, y], label, host};
+  }
+  const A = pos(l.out.from_at), B = pos(l.out.to_at);
+  if (Math.hypot(A.xy[0] - B.xy[0], A.xy[1] - B.xy[1]) < 26) B.xy = [B.xy[0] + 30, B.xy[1] + 22];
+  const curve = (p, q, bend) => { const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy) || 1;
+    const k = Math.min(70, d * .28) * bend; return `M${p[0]},${p[1]} Q${mx - dy / d * k},${my + dx / d * k} ${q[0]},${q[1]}`; };
+  // stop the curves short of the stop markers so the arrowheads show
+  const trim = (p, q, by) => { const dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy) || 1; return [q[0] - dx / d * by, q[1] - dy / d * by]; };
+  const lab = (pt, txt, sub, other) => {
+    // push the label away from the star and from the other stop
+    let dx = pt.xy[0] - cx, dy = pt.xy[1] - cy;
+    if (other) { dx += (pt.xy[0] - other.xy[0]) * 1.5; dy += (pt.xy[1] - other.xy[1]) * 1.5; }
+    const d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, x = pt.xy[0] + ux * 20, y = pt.xy[1] + uy * 20 + (uy < -.4 ? -10 : uy > .4 ? 10 : 4);
+    const anchor = ux > .35 ? 'start' : ux < -.35 ? 'end' : 'middle';
+    const short = txt.length > 22 ? txt.slice(0, 21).trimEnd() + '…' : txt;   // full name on hover and in the directions
+    return `<text x="${x}" y="${y}" text-anchor="${anchor}" class="sl"><title>${esc(txt)}</title>${esc(short)}</text>` + (sub ? `<text x="${x}" y="${y + 17}" text-anchor="${anchor}" class="ss">${esc(sub)}</text>` : ''); };
+  const where = at => { const h = hostOf(at, planets); return [at.moon, h.name, h.lagrange ? 'L' + h.lagrange : ''].filter(Boolean).join(' · '); };
+  const PAD = 60;   // room either side for station names
+  const named = new Set([A.host?.name, B.host?.name].filter(Boolean));   // a stop's label already names its planet
+  return `<svg viewBox="${-PAD} 0 ${W + 2 * PAD} ${H}" role="img" aria-label="Map of the run in ${esc(sys)}">
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--c)"/></marker>
+      <radialGradient id="sun"><stop offset="0" stop-color="#fff6d8"/><stop offset=".35" stop-color="#ffc861"/><stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/></radialGradient></defs>
+    <style>.sl{font:600 16px var(--sans);fill:var(--text)} .ss{font:13px var(--sans);fill:var(--muted)} .pn{font:13px var(--sans);fill:var(--muted)} .num{font:700 13px var(--mono);fill:#111}</style>
+    ${pl.map(p => `<circle cx="${cx}" cy="${cy}" r="${p.r}" fill="none" stroke="rgba(255,255,255,.07)"/>`).join('')}
+    <circle cx="${cx}" cy="${cy}" r="34" fill="url(#sun)"/><text x="${cx}" y="${cy + 50}" text-anchor="middle" class="pn">${esc(sys)}</text>
+    ${pl.map(p => { const [x, y] = xy(p.a, p.r); return `<circle cx="${x}" cy="${y}" r="7" fill="#3a3f47" stroke="#5b626c"/>${named.has(p.name) ? '' : `<text x="${x}" y="${y - 12}" text-anchor="middle" class="pn">${esc(p.name)}</text>`}`; }).join('')}
+    <path d="${curve(A.xy, trim(A.xy, B.xy, 16), 1)}" fill="none" stroke="var(--c)" stroke-width="2.5" marker-end="url(#ah)"/>
+    <path d="${curve(B.xy, trim(B.xy, A.xy, 16), 1)}" fill="none" stroke="var(--c)" stroke-width="2.5" ${l.back ? '' : 'stroke-dasharray="6 6"'} marker-end="url(#ah)"/>
+    ${[[A, '1', l.out.from_at, B], [B, '2', l.out.to_at, A]].map(([pt, k, at, other]) => `<circle cx="${pt.xy[0]}" cy="${pt.xy[1]}" r="12" fill="var(--c)" stroke="#111" stroke-width="2"/><text x="${pt.xy[0]}" y="${pt.xy[1] + 4}" text-anchor="middle" class="num">${k}</text>${lab(pt, pt.label, where(at), other)}`).join('')}
+  </svg>`;
+}
+function runView(sys, i) {
+  const v = loopsData[sys], l = v?.loops[i]; if (!l) return '';
+  const path = at => { const h = hostOf(at, v.planets); return [sys, h.name, at.moon, h.lagrange ? 'Lagrange Point ' + h.lagrange : ''].filter(Boolean).map(esc).join(' › '); };
+  const term = at => at.terminal && at.terminal !== at.place ? `<div class="path">Terminal: ${esc(at.terminal)}</div>` : '';
+  const buyRow = g => `<div class="do"><span class="v buy">Buy</span><span class="what">${g.scu} SCU of <b>${esc(g.commodity)}</b>${g.illegal ? ' <span class="il">⚠ illegal</span>' : ''}</span><span class="amt">costs ${aU(g.invest)}</span></div>
+    <div class="calc">${g.scu} × ${g.buy.toLocaleString()} aUEC · price ${ageTxt(g.buy_age_h)} old</div>`;
+  const sellRow = g => `<div class="do"><span class="v sell">Sell</span><span class="what">the <b>${esc(g.commodity)}</b></span><span class="amt gain">+${aU(g.profit)} profit</span></div>
+    <div class="calc">${g.scu} × ${g.sell.toLocaleString()} = ${aU(g.scu * g.sell)} aUEC back · price ${ageTxt(g.sell_age_h)} old</div>`;
+  const stop = (k, at, inner, extra = '') => `<li><span class="n">${k}</span><div class="where">${esc(at.place || at.terminal)}${extra}</div><div class="path">${path(at)}</div>${term(at)}${inner}</li>`;
+  const legs = [l.out, l.back].filter(Boolean);
+  const roi = l.profit / l.invest * 100, illegal = legs.filter(g => g.illegal);
+  return `<div class="in">
+    <div class="top"><button class="back" id="run-back">← Back</button><div class="ttl">${esc(sys)} trade run<span>${esc(l.out.from)} → ${esc(l.out.to)} → ${esc(l.out.from)}</span></div></div>
+    <div class="hero">
+      <div class="stat profit"><div class="k">Profit per loop</div><div class="v">${l.profit >= runMin ? '🔥 ' : ''}+${aU(l.profit)}<small>aUEC</small></div><div class="s">${aUfull(l.profit)} aUEC</div></div>
+      <div class="stat cost"><div class="k">Up front cost</div><div class="v">${aU(l.invest)}<small>aUEC</small></div><div class="s">cash to buy the first load</div></div>
+      <div class="stat"><div class="k">Return on cash</div><div class="v">${roi.toFixed(0)}%</div><div class="s">profit ÷ up front cost</div></div>
+      <div class="stat"><div class="k">Ship</div><div class="v" style="font-size:18px">${esc(runShip)}</div><div class="s">${loopsDataScu} SCU hold · prices ${ageTxt(l.age_h)} old</div></div>
+    </div>
+    <div class="body">
+      <div class="card"><h3>Map<span>schematic · not to scale</span></h3>${runMap(sys, l, v.planets || [])}</div>
+      <div>
+        <div class="card"><h3>Directions</h3><ol class="stops">
+          ${stop(1, l.out.from_at, buyRow(l.out))}
+          ${stop(2, l.out.to_at, sellRow(l.out) + (l.back ? buyRow(l.back) : ''))}
+          ${stop(3, l.out.from_at, l.back ? sellRow(l.back) : '<div class="do"><span class="noback">Fly back empty, then go again</span></div>', '<small>back to start</small>')}
+        </ol></div>
+        <div class="card" style="margin-top:14px"><h3>The numbers</h3><table>
+          <tr><th>Leg</th><th class="n">Buy for</th><th class="n">Sell for</th><th class="n">Profit</th></tr>
+          ${legs.map((g, k) => `<tr><td>${k + 1} · ${esc(g.commodity)}</td><td class="n">${aUfull(g.invest)}</td><td class="n">${aUfull(g.scu * g.sell)}</td><td class="n g">+${aUfull(g.profit)}</td></tr>`).join('')}
+          <tr class="tot"><td>Loop</td><td></td><td></td><td class="n g">+${aUfull(l.profit)}</td></tr></table>
+          <ul class="notes">
+            ${l.age_h > 24 ? `<li class="warn">Priced from player reports up to ${ageTxt(l.age_h)} old: check the terminal before you buy.</li>` : ''}
+            ${illegal.map(g => `<li class="warn">${esc(g.commodity)} is illegal: expect scans and fines if you're caught carrying it.</li>`).join('')}
+            ${!l.back ? '<li>Nothing worth hauling back: the return trip is empty.</li>' : ''}
+            <li>Prices and stock come from UEX player reports; amounts are sized to your hold and what the terminals reported.</li>
+          </ul></div>
+      </div>
+    </div></div>`;
+}
+let runOpen = false, loopsDataScu = 0;
+function openRun(sys, i) {
+  const el = $('#run'), html = runView(sys, i); if (!html) return;
+  el.className = `run sysc ${sys}`; el.innerHTML = html; el.hidden = false; el.scrollTop = 0;
+  document.body.classList.add('run-open'); el.offsetHeight; el.classList.add('on'); runOpen = true;
+  if (history.state?.run !== true) history.pushState({run: true}, '', '#run');
+  $('#run-back').onclick = () => history.state?.run ? history.back() : closeRun();
+  $('#run-back').focus({preventScroll: true});
+}
+function closeRun() {
+  if (!runOpen) return; runOpen = false;
+  const el = $('#run'); el.classList.remove('on'); document.body.classList.remove('run-open');
+  const done = () => { if (!runOpen) el.hidden = true; };
+  matchMedia('(prefers-reduced-motion: reduce)').matches ? done() : setTimeout(done, 350);
+}
+addEventListener('popstate', () => { if (runOpen && history.state?.run !== true) closeRun(); });
+if (location.hash === '#run') history.replaceState(null, '', location.pathname);   // a reload doesn't bring a run view back
+addEventListener('keydown', e => { if (e.key === 'Escape' && runOpen) history.state?.run ? history.back() : closeRun(); });
+$('#loops').addEventListener('click', e => { const c = e.target.closest('[data-run]'); if (!c) return; const [sys, i] = c.dataset.run.split('|'); openRun(sys, +i); });
 async function loadTicker() {
   let d; try { d = await (await fetch('/api/ticker')).json(); } catch { return; }
   const coins = (d.prices.coins || []).map(c => {
@@ -877,15 +1070,25 @@ async function loadTicker() {
       <span class="${ch >= 0 ? 'up-c' : 'down-c'}">${ch >= 0 ? '▲' : '▼'} ${Math.abs(ch).toFixed(2)}%</span></span>`;
   }).join('');
   const min = d.trade.alert_min || 1.5e6, bys = d.loops.by_system || {};
-  const leg = (g, lbl) => `<div class="leg">${lbl}: buy <b>${esc(g.commodity)}</b>${g.illegal ? ' ⚠ illegal' : ''} at <b>${esc(g.from)}</b> (${g.buy.toLocaleString()}/SCU), sell at <b>${esc(g.to)}</b> (${g.sell.toLocaleString()}/SCU) · ${g.scu} SCU · +${aU(g.profit)}</div>`;
+  // a run as directions: fly to each stop in turn and do what it says there
+  const buy = g => `<div class="do" title="${g.buy.toLocaleString()} aUEC per SCU"><span class="v buy">Buy</span><span class="what">${g.scu} SCU of <b>${esc(g.commodity)}</b>${g.illegal ? ' <span class="il">⚠ illegal</span>' : ''}</span><span class="amt">costs ${aU(g.invest)}</span></div>`;
+  const sell = g => `<div class="do" title="${g.sell.toLocaleString()} aUEC per SCU"><span class="v sell">Sell</span><span class="what">the <b>${esc(g.commodity)}</b></span><span class="amt gain">+${aU(g.profit)} profit</span></div>`;
+  const stops = l => `<ol class="stops">
+      <li><span class="n">1</span><div class="where">${esc(l.out.from)}</div>${buy(l.out)}</li>
+      <li><span class="n">2</span><div class="where">${esc(l.out.to)}</div>${sell(l.out)}${l.back ? buy(l.back) : ''}</li>
+      <li><span class="n">3</span><div class="where">${esc(l.out.from)}<small>back to start</small></div>${l.back ? sell(l.back) : '<div class="do"><span class="noback">Fly back empty, then go again</span></div>'}</li></ol>`;
   const chips = Object.entries(bys).map(([sys, v]) => {
     const l = v.loops[0], hot = l.profit >= min;
     return `<span class="schip sysc ${esc(sys)}${hot ? ' hot' : ''}${sys === loopsSys ? ' sel' : ''}" data-loops="${esc(sys)}" title="${esc(l.out.commodity)} ${esc(l.out.from)} → ${esc(l.out.to)}${l.back ? ', ' + esc(l.back.commodity) + ' back' : ''}"><i></i>${hot ? '🔥 ' : ''}${esc(sys)} <b>+${aU(l.profit)}</b></span>`;
   }).join('');
-  loopsHtml = Object.fromEntries(Object.entries(bys).map(([sys, v]) => [sys, `<div class="lcol sysc ${esc(sys)}"><h4>${esc(sys)} <span>${v.window_h > 24 ? 'few recent reports · prices up to ' + (v.window_h >= 168 ? Math.round(v.window_h / 24) + ' days' : v.window_h + ' h') + ' old' : 'prices from the last 24 h'}</span></h4><div class="lgrid">` +
-    v.loops.map(l => `<div class="loop${l.profit >= min ? ' hotl' : ''}">${l.age_h > 24 ? `<span class="stale" title="Priced from player reports ${l.age_h < 48 ? Math.round(l.age_h) + ' hours' : Math.round(l.age_h / 24) + ' days'} old: prices may have moved since">older prices</span>` : ''}<div class="p">${l.profit >= min ? '🔥 ' : ''}+${aU(l.profit)} aUEC per loop</div>
-      ${leg(l.out, 'Out')}${l.back ? leg(l.back, 'Back') : '<div class="leg">Back: fly home empty</div>'}
-      <div class="m">needs ${aU(l.invest)} aUEC up front · <span class="${l.age_h > 48 ? 'old' : ''}">prices ${l.age_h < 48 ? l.age_h + ' h' : Math.round(l.age_h / 24) + ' days'} old</span> on UEX</div></div>`).join('') + `</div></div>`]));
+  loopsData = bys; runShip = d.trade.ship || ''; runMin = min; loopsDataScu = d.loops.ship_scu || '';
+  loopsHtml = Object.fromEntries(Object.entries(bys).map(([sys, v]) => [sys, `<div class="lcol sysc ${esc(sys)}"><h4>${esc(sys)} <span>${v.window_h > 24 ? 'prices up to ' + Math.round(v.window_h / 24) + ' days old' : 'prices from the last 24 h'} · UEX</span></h4><div class="lgrid">` +
+    v.loops.map((l, i) => `<div class="loop${l.profit >= min ? ' hotl' : ''}" data-run="${esc(sys)}|${i}" title="Open the full route"><div class="hd">
+        <div><span class="k">Profit per loop</span><div class="p">${l.profit >= min ? '🔥 ' : ''}+${aU(l.profit)}<span class="unit">aUEC</span></div></div>
+        <div class="need" title="Cash you need to buy the first load"><span class="k">Up front cost</span><b>${aU(l.invest)}</b><span class="unit">aUEC</span></div></div>
+      <div class="route"><span>${esc(l.out.from)}</span><span class="ar">→</span><span>${esc(l.out.to)}</span><span class="ar">→</span><span>${esc(l.out.from)}</span></div>
+      ${stops(l)}
+      <div class="m"><span class="${l.age_h > 48 ? 'old' : ''}">prices ${l.age_h < 48 ? Math.round(l.age_h) + 'h' : Math.round(l.age_h / 24) + 'd'} old</span>${l.age_h > 24 ? `<span class="stale" title="Priced from player reports ${l.age_h < 48 ? Math.round(l.age_h) + ' hours' : Math.round(l.age_h / 24) + ' days'} old: prices may have moved since">older prices</span>` : ''}<span class="go">Route ›</span></div></div>`).join('') + `</div></div>`]));
   if (loopsSys && !loopsHtml[loopsSys]) loopsSys = null;
   if (!loopsAnims.length) drawLoops();
   const alert = chips;
