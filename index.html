@@ -1397,11 +1397,12 @@ boxes().forEach(b => b.insertAdjacentHTML('beforeend',
 applyLayout(HB.layout || {});
 function arrange(on) {
   board.classList.toggle('arranging', on); document.body.classList.toggle('arranging-on', on);
-  $('#arrange').textContent = on ? 'Arranging…' : 'Arrange';
+  $('#arrange').textContent = on ? 'Confirm' : 'Arrange';
   boxes().forEach(b => b.draggable = on);
 }
-$('#arrange').onclick = () => arrange(!board.classList.contains('arranging'));
-$('#arr-done').onclick = () => { arrange(false); saveLayout(); toast('Layout saved'); };
+const confirmLayout = () => { arrange(false); saveLayout(); toast('Layout saved'); };
+$('#arrange').onclick = () => board.classList.contains('arranging') ? confirmLayout() : arrange(true);
+$('#arr-done').onclick = confirmLayout;
 $('#arr-reset').onclick = () => { applyLayout({order: DEFAULT.map(d => d[0])}); saveLayout(); toast('Back to the standard layout'); };
 board.addEventListener('click', e => {
   const w = e.target.closest('.bx [data-w]'); if (!w) return;
