@@ -38,7 +38,7 @@ header { display: grid; grid-template-columns: auto 1fr auto; gap: 24px; align-i
 .search { display: flex; background: var(--panel); border: 1px solid var(--line-2); border-radius: 999px; padding: 4px 6px 4px 18px; max-width: 640px; width: 100%; justify-self: center; }
 .search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(57,135,229,.18); }
 .search input { flex: 1; background: none; border: 0; outline: 0; padding: 8px 0; font-size: 15px; }
-.search kbd { align-self: center; color: var(--muted); border: 1px solid var(--line-2); border-radius: 5px; padding: 0 6px; font-size: 11px; margin-right: 8px; }
+.search .btn { align-self: center; padding: 4px 14px; border-radius: 999px; font-size: 12px; font-weight: 600; }
 .clock { text-align: right; }
 .clock b { font-size: 26px; font-weight: 600; letter-spacing: 1px; display: block; }
 .clock span { color: var(--muted); font-size: 12px; }
@@ -519,7 +519,7 @@ dialog#logdlg::backdrop { background: rgba(0,0,0,.6); }
       <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M5 12l7-6 7 6v7h-4.5v-4.5h-5V19H5z" fill="#fff"/></svg></div>
       <div><h1>homebase</h1><small id="host">…</small></div>
     </div>
-    <form class="search" id="search"><input id="q" placeholder="Search the web or type a URL" autocomplete="off"><kbd>/</kbd><button class="btn primary">Go</button></form>
+    <form class="search" id="search"><input id="q" placeholder="Search the web or type a URL" autocomplete="off" title="Press / to jump here"><button class="btn primary">Go</button></form>
     <div class="clock"><b id="time">--:--</b><span id="date"></span><button class="btn arr-btn" id="arrange" title="Move and resize the boxes below Links">Arrange</button></div>
   </header>
 
