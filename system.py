@@ -182,6 +182,8 @@ def lan(apps, extra):
     from concurrent.futures import ThreadPoolExecutor
     targets = []
     for a in apps:
+        if not a.get("url"):
+            continue
         u = urllib.parse.urlsplit(a["url"])
         if u.hostname not in ("127.0.0.1", "localhost"):
             targets.append({"name": a["name"], "host": u.hostname, "port": u.port or (443 if u.scheme == "https" else 80),

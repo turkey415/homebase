@@ -34,7 +34,7 @@ import system
 import ups
 import watch
 
-__version__ = "0.16.0"
+__version__ = "0.17.0"
 
 HERE = Path(__file__).resolve().parent
 WINDOWS = os.name == "nt"
@@ -172,7 +172,16 @@ def tcp_up(host, port, timeout=0.8):
         return None
 
 
+def desktop_pids(name):
+    """PIDs of a desktop program (an app with "desktop": its process name and no URL), Linux only."""
+    if WINDOWS:
+        return []
+    return [int(x) for x in run(["pgrep", "-x", name]).split()]
+
+
 def app_status(app):
+    if app.get("desktop"):
+        return {**app, "up": bool(desktop_pids(app["desktop"])), "ms": None, "port": None, "local": True}
     host, port = url_target(app["url"])
     ms = tcp_up(host, port)
     return {**app, "up": ms is not None, "ms": ms, "port": port, "local": host in ("127.0.0.1", "localhost")}
@@ -573,6 +582,22 @@ def app_action(app, action):
     import signal
     if WINDOWS or not app.get("start"):
         raise ValueError("only apps with a start command")
+    if app.get("desktop"):
+        pids = desktop_pids(app["desktop"])
+        for pid in pids:
+            os.kill(pid, signal.SIGTERM)
+        for _ in range(40):   # up to 8 s to close
+            if not desktop_pids(app["desktop"]):
+                break
+            time.sleep(0.2)
+        else:
+            for pid in desktop_pids(app["desktop"]):
+                os.kill(pid, signal.SIGKILL)
+        if action == "restart":
+            start_app(app)
+        elif action != "stop":
+            raise ValueError("bad action")
+        return
     host, port = url_target(app["url"])
     if host not in ("127.0.0.1", "localhost"):
         raise ValueError("not a local app")
@@ -659,7 +684,7 @@ def status():
     apps = load("apps.json")
     fut_apps = POOL.submit(lambda: list(POOL.map(app_status, apps)))
     fut_svc = POOL.submit(services)
-    skip = {url_target(a["url"])[1] for a in apps if url_target(a["url"])[0] in ("127.0.0.1", "localhost")}
+    skip = {url_target(a["url"])[1] for a in apps if a.get("url") and url_target(a["url"])[0] in ("127.0.0.1", "localhost")}
     fut_pages = POOL.submit(web_pages, skip)
     return {"apps": fut_apps.result(), "services": fut_svc.result(), "pages": fut_pages.result(),
             "host": socket.gethostname(), "version": __version__, "search": load("settings.json").get("search")}
@@ -759,7 +784,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(404, {"error": "unknown"})
         if path == "/api/icon":
             u = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("u", [""])[0]
-            known = {l["url"] for l in load("links.json")} | {a["url"] for a in load("apps.json")}
+            known = {l["url"] for l in load("links.json")} | {a["url"] for a in load("apps.json") if a.get("url")}
             if u not in known:   # only icons for your own links and apps
                 return self.send(404, {"error": "unknown"})
             hit = icon_for(u)

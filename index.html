@@ -857,7 +857,7 @@ async function loadStatus() {
   $('#apps').innerHTML = s.apps.map(a => {
     const unit = a.service || (a.proc && a.id);
     const svc = unit && s.services.find(x => x.unit === unit);
-    let acts = a.up ? `<a class="btn primary" href="${esc(a.url)}">Open</a>` : '';
+    let acts = a.up && a.url ? `<a class="btn primary" href="${esc(a.url)}">Open</a>` : a.up ? '<span class="tag">running</span>' : '';
     if (!a.up && a.start && !svc) acts +=`<button class="btn" data-start="${esc(a.id)}">Start</button>`;
     if (svc) acts += svc.active === 'active'
       ? `<button class="btn" data-svc="${esc(svc.unit)}" data-act="restart">Restart</button><button class="btn danger" data-svc="${esc(svc.unit)}" data-act="stop">Stop</button>`
@@ -866,8 +866,8 @@ async function loadStatus() {
     if (svc || (a.start && a.local)) acts += `<button class="btn" data-log-app="${esc(a.id)}" data-log-name="${esc(a.name)}">Log</button>`;
     if (!a.up && !a.start && !svc) acts += `<span class="tag">${a.local ? 'not running' : 'unreachable'}</span>`;
     return `<div class="app ${a.up ? 'up' : 'down'}">
-      <div class="top"><span class="dot"></span>${a.up ? `<img class="aico" src="/api/icon?u=${encodeURIComponent(a.url)}" alt="" onerror="this.remove()">` : ''}<a class="name" href="${esc(a.url)}" title="${esc(a.name)}">${esc(a.name)}</a>${a.up ? `<span class="ms">${a.ms} ms</span>` : ''}${a.local ? '' : '<span class="tag">LAN</span>'}</div>
-      <div class="desc" title="${esc(a.desc || '')}">${esc(a.desc || '')}</div><div class="url">${esc(a.url)}</div>
+      <div class="top"><span class="dot"></span>${a.up && a.url ? `<img class="aico" src="/api/icon?u=${encodeURIComponent(a.url)}" alt="" onerror="this.remove()">` : ''}${a.url ? `<a class="name" href="${esc(a.url)}" title="${esc(a.name)}">${esc(a.name)}</a>` : `<span class="name" title="${esc(a.name)}">${esc(a.name)}</span>`}${a.up && a.ms != null ? `<span class="ms">${a.ms} ms</span>` : ''}${a.local ? '' : '<span class="tag">LAN</span>'}</div>
+      <div class="desc" title="${esc(a.desc || '')}">${esc(a.desc || '')}</div><div class="url">${esc(a.url || 'desktop app')}</div>
       <div class="acts">${acts}</div></div>`;
   }).join('');
 
