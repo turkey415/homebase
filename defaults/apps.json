@@ -58,5 +58,17 @@
     "name": "Proxmox omega",
     "desc": "VMs and containers (HA, Pi-hole, roadway)",
     "url": "https://10.2.1.55:8006"
+  },
+  {
+    "id": "fluxer",
+    "name": "Fluxer",
+    "desc": "Our chat server (LAN test, LXC 111)",
+    "url": "https://10.2.1.219"
+  },
+  {
+    "id": "fluxer-admin",
+    "name": "Fluxer admin",
+    "desc": "Instance admin panel: users, settings",
+    "url": "https://10.2.1.219/admin"
   }
 ]
