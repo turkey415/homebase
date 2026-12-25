@@ -10,7 +10,9 @@ session, package tracking links, house temperatures (Shelly sensors, Home Assist
 and a Power panel: every Shelly plug and 1PM relay on the LAN by room, with 24 h
 voltage and current sparklines (a meter plugged into another meter, set with the
 ⤷ button on its row, sits under that meter and is counted once), plus a UPS strip read from NUT (status, charge,
-runtime, past outages). All clocks are 24-hour.
+runtime, past outages), and a Displays panel for T-Display and CYD screens running
+[t-display-progs](https://github.com/turkey415/t-display-progs) 1.13.0 or newer: switch apps, press their keys, screen on/off (one or all),
+brightness, rename, restart. All clocks are 24-hour.
 
 The emergency board has a **World Watch** tile that opens `/alerts`: one list from
 USGS + EMSC + GDACS quakes (merged), GDACS disasters, tsunami.gov, USGS volcanoes,
@@ -59,7 +61,7 @@ folder. Windows services named in `windows_services` are listed view-only.
 On Windows the PC health, TV backlight, House temps, Locks and Power panels are hidden (they need this house's
 Linux sensors, WLED, Shelly/HA sensors, Schlage locks and Shellys), and the Weather card has a ZIP button: the ZIP it
 saves (`alerts.zip`) drives both the Weather card and the emergency board. Override with
-`"hide_panels": [...]` (any of `health`, `backlight`, `locks`, `power`, `temps`) and `"zip_edit": true/false`
+`"hide_panels": [...]` (any of `health`, `backlight`, `locks`, `power`, `temps`, `displays`) and `"zip_edit": true/false`
 in settings.json.
 
 ## Config
@@ -81,6 +83,6 @@ as fresh as the last update or `dnf makecache`.
 Also: `trade.ship_scu` / `trade.alert_min` (loop size and 🔥 threshold; the ticker's ship button opens
 the Hangar to pick your ship, which sets `trade.ship` / `ship_scu` / `ship_id`, and 📌 pins up to 12 into `trade.hangar`),
 `coins`, `news` (RSS feeds), `repo_roots`, `system_services` / `windows_services`,
-`power.subnet` (where to look for Shellys), `ups` (`{name, host, port}` of a NUT
+`power.subnet` (where to look for Shellys), `displays.subnet` (where to look for displays; default: `power.subnet`), `ups` (`{name, host, port}` of a NUT
 server; default `goldenmate` on `127.0.0.1:3493`, the strip hides if none answers).
 Missing settings fall back to `defaults/settings.json`.

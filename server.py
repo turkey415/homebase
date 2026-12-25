@@ -24,6 +24,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import alerts
+import displays
 import extras
 import feeds
 import keyed
@@ -34,7 +35,7 @@ import system
 import ups
 import watch
 
-__version__ = "0.17.0"
+__version__ = "0.18.0"
 
 HERE = Path(__file__).resolve().parent
 WINDOWS = os.name == "nt"
@@ -475,6 +476,7 @@ from html.parser import HTMLParser
 ICONS = CACHE / "icons"
 POWER = power.Power(CACHE)
 UPS = ups.Ups(CACHE)
+DISPLAYS = displays.Displays(CACHE)
 UA = "Mozilla/5.0 (X11; Linux x86_64) homebase/" + __version__
 
 
@@ -775,6 +777,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, locks.read(s.get("locks", {}), tok, url))
         if path == "/api/power":
             return self.send(200, {**POWER.read(s.get("power", {}), power_keys()), "hist": POWER.history(24)})
+        if path == "/api/displays":
+            subnet = s.get("displays", {}).get("subnet", s.get("power", {}).get("subnet", "10.2.1.0/24"))
+            return self.send(200, DISPLAYS.read(subnet))
         if path == "/api/ups":
             return self.send(200, UPS.read(s.get("ups", {})))
         if path == "/api/log":
@@ -834,6 +839,10 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/power/name":
                 POWER.rename(str(data.get("mac", "")).lower(), data.get("name"))
                 return self.send(200, {"ok": True})
+            if path == "/api/displays/screen":
+                return self.send(200, {"failed": DISPLAYS.screens(bool(data.get("on")))})
+            if path == "/api/display":
+                return self.send(200, DISPLAYS.act(data.get("mac", ""), data.get("action"), data.get("value")))
             if path == "/api/app":
                 app = next(a for a in load("apps.json") if a["id"] == data.get("id"))
                 app_action(app, data.get("action"))

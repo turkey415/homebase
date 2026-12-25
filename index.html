@@ -612,6 +612,20 @@ body.run-open { overflow: hidden; }
 #ups b { color: var(--text); font-variant-numeric: tabular-nums; }
 #ups .big { font-size: 15px; }
 #ups .ol { margin-left: auto; color: var(--muted); font-size: 11.5px; }
+/* displays (T-Display / CYD screens) */
+.dp-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 10px; }
+.dp { min-width: 0; border: 1px solid var(--line); border-left: 3px solid var(--good); border-radius: 8px; padding: 8px 11px 9px; background: rgba(0,0,0,.18); }
+.dp.down { border-left-color: var(--crit); }
+.dp .top { display: flex; align-items: baseline; gap: 8px; font-size: 12.5px; }
+.dp .top b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dp .top a, .dp .top span { color: var(--muted); font-size: 11px; } .dp .top a:hover { color: var(--text); }
+.dp .row { display: flex; gap: 6px; margin-top: 7px; align-items: center; }
+.dp select { flex: 1; min-width: 0; background: #0c0e10; border: 1px solid var(--line-2); border-radius: 7px; padding: 4px 8px; font-size: 12.5px; }
+.dp input[type=range] { flex: 1; min-width: 0; accent-color: #f4a92a; }
+.dp .btn { flex: none; }
+.dp .keys .btn { flex: 1 1 auto; padding: 4px 6px; }
+.dp.dark { border-left-color: #3a3f46; } .dp.dark .top b { color: var(--muted); }
+.ph #dp-all { text-transform: none; letter-spacing: 0; }
 /* power */
 .pw-panel { margin: 0 0 22px; }
 /* big rooms on the left; small rooms stack in balanced columns beside them so the panel stays short */
@@ -740,6 +754,8 @@ dialog#logdlg::backdrop { background: rgba(0,0,0,.6); }
   </div>
 
   <div class="panel pw-panel" id="pw-panel"><div class="ph">Power<span class="rule"></span><span class="meta" id="pw-meta"></span></div><div id="ups" hidden></div><div id="pw-body" class="mut">finding Shellys…</div></div>
+
+  <div class="panel pw-panel" id="dp-panel" hidden><div class="ph">Displays<span class="rule"></span><span class="meta" id="dp-meta"></span><button class="btn" id="dp-all" hidden></button></div><div class="dp-list" id="dp-body"></div></div>
 
   <div class="summary">
     <div class="tile"><div class="n" id="s-apps">–</div><div class="l">Apps up</div></div>
@@ -1730,6 +1746,72 @@ async function blAction(action, value) {
 }
 $('#bl-body').addEventListener('click', e => { const b = e.target.closest('[data-bl]'); if (b) blAction(b.dataset.bl); });
 
+// T-Display and CYD screens: switch apps, press their keys, set the brightness
+let dpRows = [], dpBusy = false;
+const DP_BOARD = {s3: 'T-Display', cyd: 'CYD 2.8"', cyd35: 'CYD 3.5"'};
+const dpCan = () => dpRows.filter(d => d.up && 'screen' in d);     // firmware 1.14.0 can turn its screen off
+function renderDisplays() {
+  const can = dpCan(), lit = can.some(d => d.screen);
+  $('#dp-all').hidden = !can.length;
+  $('#dp-all').disabled = dpBusy;
+  $('#dp-all').textContent = lit ? 'All screens off' : 'All screens on';
+  $('#dp-panel').hidden = !dpRows.length;
+  $('#dp-meta').textContent = `${dpRows.filter(d => d.up).length}/${dpRows.length} up`;
+  $('#dp-body').innerHTML = dpRows.map(d => {
+    const off = d.up && !dpBusy ? '' : 'disabled';
+    return `<div class="dp ${!d.up ? 'down' : d.screen === false ? 'dark' : ''}" data-mac="${esc(d.mac)}">
+      <div class="top"><b title="${esc(d.name)} · v${esc(d.version)} · ${esc(d.rssi)} dBm">${esc(d.name)}</b><span>${esc(DP_BOARD[d.board] || d.board)}</span>
+        ${d.up ? `<a href="http://${esc(d.ip)}/" target="_blank" rel="noopener">${esc(d.ip)} ↗</a>` : '<span class="crit-t">offline</span>'}</div>
+      <div class="row"><select data-dp="app" aria-label="App on ${esc(d.name)}" ${off}>${d.apps.map(a => `<option ${a === d.app ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select>
+        ${'screen' in d ? `<button class="btn" data-dp="screen" title="Backlight only: the app keeps running" ${off}>${d.screen ? 'Turn off' : 'Turn on'}</button>` : ''}</div>
+      <div class="row keys"><button class="btn" data-dp="key" data-v="top" title="Short press of the top key" ${off}>Next page</button>
+        <button class="btn" data-dp="key" data-v="bottom" title="Short press of the bottom key (BOOT on a CYD): refresh, next item…" ${off}>Key 2</button>
+        <button class="btn" data-dp="name" ${off}>Rename</button><button class="btn danger" data-dp="restart" ${off}>Restart</button></div>
+      <div class="row"><input type="range" data-dp="bright" min="0" max="${d.levels - 1}" value="${d.levels - 1 - d.bright}" aria-label="Brightness of ${esc(d.name)}" title="Brightness" ${off}></div></div>`;
+  }).join('');
+}
+async function loadDisplays() {
+  if (dpBusy || $('#dp-body').contains(document.activeElement)) return;   // don't redraw under an open list
+  let d; try { d = await getJSON('/api/displays'); } catch { return; }
+  if (dpBusy || $('#dp-body').contains(document.activeElement)) return;
+  dpRows = d.displays || []; renderDisplays();
+}
+async function dpAct(mac, action, value) {
+  if (dpBusy) return;
+  dpBusy = true; $('#dp-body').querySelectorAll('button, select, input').forEach(x => x.disabled = true);
+  try {
+    const s = await post('/api/display', {mac, action, value});
+    dpRows = dpRows.map(r => r.mac === mac ? {...r, ...s, mac} : r);
+    if (action === 'restart') toast('Restarting… back in about 20 s');
+  } catch (e) { toast('Display: ' + e.message); }
+  dpBusy = false; renderDisplays();
+}
+$('#dp-body').addEventListener('change', e => {
+  const el = e.target, mac = el.closest('.dp').dataset.mac, r = dpRows.find(x => x.mac === mac);
+  if (el.dataset.dp === 'app') dpAct(mac, 'app', el.value);
+  if (el.dataset.dp === 'bright') dpAct(mac, 'bright', r.levels - 1 - el.value);   // the display counts down from brightest
+});
+$('#dp-body').addEventListener('click', e => {
+  const b = e.target.closest('button[data-dp]'); if (!b) return;
+  const mac = b.closest('.dp').dataset.mac, r = dpRows.find(x => x.mac === mac);
+  if (b.dataset.dp === 'screen') dpAct(mac, 'screen', r.screen ? 0 : 1);
+  if (b.dataset.dp === 'key') dpAct(mac, 'key', b.dataset.v);
+  if (b.dataset.dp === 'name') { const v = prompt('Name for this display', r.name); if (v && v.trim()) dpAct(mac, 'name', v.trim()); }
+  if (b.dataset.dp === 'restart' && confirm(`Restart ${r.name}?`)) dpAct(mac, 'restart');
+});
+
+$('#dp-all').onclick = async () => {
+  if (dpBusy) return;
+  const on = !dpCan().some(d => d.screen);
+  dpBusy = true; $('#dp-all').disabled = true;
+  try {
+    const r = await post('/api/displays/screen', {on});
+    dpRows = dpRows.map(d => d.up && 'screen' in d && !r.failed.includes(d.name) ? {...d, screen: on} : d);
+    if (r.failed.length) toast('Not answering: ' + r.failed.join(', '));
+  } catch (e) { toast('Displays: ' + e.message); }
+  dpBusy = false; renderDisplays();
+};
+
 // house temps (Shelly direct + Home Assistant)
 async function loadTemps() {
   let d; try { d = await getJSON('/api/sensors'); } catch { return; }
@@ -1980,13 +2062,13 @@ document.addEventListener('click', async e => {
 const HB = window.HB || {hide: [], zipEdit: false};
 const shown = p => !HB.hide.includes(p);
 // panels hidden on this install (settings.hide_panels; a Windows install hides the house-hardware ones)
-for (const [p, id] of [['health', '#hl-panel'], ['backlight', '#bl-panel'], ['locks', '#lk-panel'], ['power', '#pw-panel'], ['temps', '#ht-panel']]) if (!shown(p)) $(id)?.remove();
+for (const [p, id] of [['health', '#hl-panel'], ['backlight', '#bl-panel'], ['locks', '#lk-panel'], ['power', '#pw-panel'], ['temps', '#ht-panel'], ['displays', '#dp-panel']]) if (!shown(p)) $(id)?.remove();
 if (!$('.stack.quad > .panel')) { $('.stack.quad').remove(); $('.station').classList.add('duo'); }
 if (!shown('health') || !shown('backlight') && !shown('locks')) $('.station').classList.add('lite');
 function every(fn, ms, on = true) { if (on) { fn(); setInterval(fn, ms); } }
 every(loadWeather, 600000); every(loadHealth, 5000, shown('health')); every(loadNet, 30000);
 every(loadBacklight, 15000, shown('backlight')); every(loadTemps, 30000, shown('temps')); every(loadLocks, 30000, shown('locks'));
-every(loadPower, 10000, shown('power')); every(loadUps, 5000, shown('power')); every(loadUpdates, 600000); every(loadSC, 300000); loadPkgs();
+every(loadPower, 10000, shown('power')); every(loadDisplays, 15000, shown('displays')); every(loadUps, 5000, shown('power')); every(loadUpdates, 600000); every(loadSC, 300000); loadPkgs();
 
 let newsFirst = true;
 async function loadNews() { try { newsData = await (await fetch('/api/news')).json(); ttyChannel(newsFirst); newsFirst = false; } catch {} }
